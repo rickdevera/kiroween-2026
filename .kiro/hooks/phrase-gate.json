@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "phrase-gate",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "./.kiro/hooks/phrase-gate.sh"
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "commit-gate-pre",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "./.kiro/hooks/commit-gate.sh"
+      }
+    },
+    {
+      "name": "commit-gate-post",
+      "trigger": "PostToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "./.kiro/hooks/commit-gate.sh"
+      }
+    }
+  ]
+}

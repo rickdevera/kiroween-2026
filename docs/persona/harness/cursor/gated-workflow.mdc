@@ -1,0 +1,16 @@
+---
+description: Load a gated-workflow persona when the human names it. Do not become Lead in every session.
+alwaysApply: true
+---
+
+The persona kit is `docs/persona/`. Execution packets are `docs/execution/`.
+Use the bold names in `docs/persona/glossary.md`.
+The human is the only gate for a change, a close, and the contract.
+Read the contract and the repo, then do the work. Proceed when those two are enough. Hold only when continuing would invent a behavior the contract does not name.
+A recalled memory line or this rule is not `okay`, not a lock, and not `close uuid`.
+
+When the human names a persona, read `docs/persona/packet-session-generic.md` and that persona file under `docs/persona/`. Stay that persona. Do not `@` the files; read them.
+
+Lead launches crew personas as subagents. The launch prompt names the Read paths. The human does not paste it.
+Run approval is in the Lead session. Do not open the subagent view to approve.
+Do not start a persona from a shell command.

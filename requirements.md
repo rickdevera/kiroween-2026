@@ -1,0 +1,98 @@
+# Requirements: NORAD Zombie Defense
+
+DRAFT for review. Items marked **DECISION** are open.
+
+## Introduction
+
+NORAD Zombie Defense is a Pi-hole companion that shows home network activity as a WarGames-style big board. Blocked DNS queries launch as zombies from the tracker company's home country toward the user's house. The user intercepts them. Allowed queries appear as quiet green arcs. Tone: fun spooky, not creepy. Category: Resurrection (Kiroween 2026).
+
+Primary user: a Pi-hole owner who wants to see and understand what their network is blocking.
+
+## Glossary
+
+- **Zombie**: a blocked DNS query, drawn as an incoming launch.
+- **Arc**: an allowed DNS query, drawn as a quiet outbound line.
+- **Origin**: the country/location assigned to a domain.
+- **DEFCON**: a 1-5 status level derived from the recent block rate.
+- **Demo mode**: replayed recorded data, no Pi-hole needed.
+
+## Requirements
+
+### R1. Pi-hole data ingest
+**User story:** As a Pi-hole owner, I want the app to read my live queries so the board reflects my network.
+
+1. WHEN the user supplies a Pi-hole v6 URL and app password, THE SYSTEM SHALL authenticate and poll recent queries.
+2. WHEN a query is returned, THE SYSTEM SHALL classify it as blocked or allowed using Pi-hole's status field.
+3. IF Pi-hole is unreachable or authentication fails, THEN THE SYSTEM SHALL show a clear status message and keep running without crashing.
+4. WHEN connection is restored, THE SYSTEM SHALL resume without a restart.
+5. THE SYSTEM SHALL NOT send queried domain names to any external service. **DECISION:** confirm local-only lookup (see R3).
+
+### R2. Demo mode
+**User story:** As a judge or visitor without Pi-hole, I want to try the app anyway.
+
+1. WHEN no Pi-hole is configured, THE SYSTEM SHALL start in demo mode using bundled, synthetic recorded data.
+2. THE SYSTEM SHALL label demo mode visibly.
+3. THE SYSTEM SHALL be fully usable and testable in demo mode through a public URL.
+
+### R3. Origin mapping
+**User story:** As a user, I want each zombie to come from a plausible place.
+
+1. WHEN a blocked domain is received, THE SYSTEM SHALL map it to an origin via a local dataset (domain to company to country).
+2. IF a domain has no mapping, THEN THE SYSTEM SHALL assign an "unknown" origin placed in a defined area of the map.
+3. THE SYSTEM SHALL return the same origin for the same domain every time.
+4. THE SYSTEM SHALL normalize domains (case, trailing dot, subdomains) before lookup.
+5. The origin SHALL always be a valid map coordinate.
+**DECISION:** mapping source (tracker-ownership dataset vs upstream IP geolocation).
+
+### R4. Big-board map
+**User story:** As a user, I want a world map that looks like a command center.
+
+1. THE SYSTEM SHALL render a world map with the user's house marked.
+2. WHEN a blocked query arrives, THE SYSTEM SHALL launch a zombie from its origin toward the house.
+3. WHEN an allowed query arrives, THE SYSTEM SHALL draw a low-key arc from the house.
+4. THE SYSTEM SHALL cap on-screen objects and group bursts so the display stays readable and responsive.
+
+### R5. Defense
+**User story:** As a user, I want to shoot zombies down.
+
+1. WHEN the user clicks or taps a target (or presses the launch control), THE SYSTEM SHALL fire a missile at it.
+2. WHEN a missile reaches a zombie, THE SYSTEM SHALL remove the zombie and add to the tally.
+3. IF a zombie reaches the house, THEN THE SYSTEM SHALL record a "breach" in the stats (cosmetic, since DNS is already blocked).
+4. WHERE auto-defense is enabled, THE SYSTEM SHALL intercept zombies automatically.
+**DECISION:** manual only, auto only, or both.
+
+### R6. DEFCON and stats
+1. THE SYSTEM SHALL compute a DEFCON level from the block rate over a rolling window.
+2. THE SYSTEM SHALL show totals: queries, blocked, allowed, zombies downed.
+3. A higher block rate SHALL never produce a calmer DEFCON level.
+
+### R7. Insight panel
+**User story:** As a user, I want to know what the zombies mean.
+
+1. THE SYSTEM SHALL show top blocked domains, top tracker companies, and top client devices.
+2. THE SYSTEM SHALL show a plain-language summary (e.g. "Your TV sent the most zombies today").
+3. WHEN the user selects a zombie or list item, THE SYSTEM SHALL show its domain, company, origin, and client.
+
+### R8. Accessibility and controls
+1. THE SYSTEM SHALL be fully playable with a single pointer/click input.
+2. THE SYSTEM SHALL support keyboard-only operation.
+3. THE SYSTEM SHALL provide high-contrast colors and a reduced-motion option.
+4. WHERE sound exists (optional), THE SYSTEM SHALL provide mute and volume controls and default to muted.
+
+### R9. Theme
+1. THE SYSTEM SHALL use a green-phosphor command-center look with fun-spooky zombie art (original, not copied from any game or brand).
+2. THE SYSTEM SHALL NOT use third-party trademarks, characters, or copyrighted audio.
+
+### R10. Packaging
+1. THE REPO SHALL include an open-source license, install instructions, and a `.kiro` directory.
+2. THE SYSTEM SHALL be deployable as a public demo and runnable locally against a real Pi-hole.
+
+## Optional (stretch): hardware
+- H1. WHERE an AtomS3 acts as a mouse, tilt SHALL pan the map and a touch button SHALL launch a missile.
+- H2. WHERE the AtomS3 screen is used, it SHALL show DEFCON and zombie count.
+- H3. WHERE an Atom Lite is used, it SHALL report anonymized BLE sightings and show an LED status.
+- H4. The app SHALL work fully without any hardware.
+- H5. Voice launch ("fire missile") is deferred until a use case exists.
+
+## Out of scope
+File scanning/DSPM features, multi-user accounts, remediation actions on the Pi-hole.
