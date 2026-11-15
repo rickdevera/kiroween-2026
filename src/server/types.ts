@@ -35,3 +35,24 @@ export type PiholeError =
   | { kind: "unreachable"; message: string; cause?: unknown }
   | { kind: "api_error"; message: string; status?: number }
   | { kind: "unknown"; message: string; cause?: unknown };
+
+/**
+ * The resolved geographic origin for a domain.
+ *
+ * Returned by the origin mapper (Component 3). Coordinates are always valid
+ * lat/lon values. When the domain is not in the dataset, confidence is
+ * 'unknown' and the fallback coordinates (Atlantic Ocean) are returned so the
+ * zombie still appears on the map.
+ */
+export interface Origin {
+  /** ISO 3166-1 alpha-2 country code, or 'Unknown' for the fallback. */
+  country: string;
+  /** Latitude in [-90, 90]. */
+  lat: number;
+  /** Longitude in [-180, 180]. */
+  lon: number;
+  /** Owning company name, if known. */
+  company?: string;
+  /** Whether the lookup matched a dataset entry ('known') or used the fallback ('unknown'). */
+  confidence: "known" | "unknown";
+}

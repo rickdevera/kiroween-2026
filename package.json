@@ -9,6 +9,7 @@
     "dev:server": "tsx watch src/server/index.ts",
     "dev:client": "vite",
     "build": "tsc -p tsconfig.json && vite build",
+    "build:dataset": "tsx scripts/build-dataset.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint src tests",
