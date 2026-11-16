@@ -1,5 +1,5 @@
 {
-  "name": "norad-zombie-defense",
+  "name": "zwacs",
   "version": "0.1.0",
   "description": "Pi-hole companion: blocked DNS queries as a WarGames-style big board.",
   "license": "MIT",

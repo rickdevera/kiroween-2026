@@ -8,7 +8,7 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
 inclusion: always
 ---
 
-# Tech Steering — NORAD Zombie Defense
+# Tech Steering — ZWACS
 
 ## Stack
 
@@ -32,7 +32,7 @@ This is the stack chosen in `docs/execution/findings-4f2e1d9a.md` (Decision 1). 
 1. **Queried domain names MUST NOT leave the backend process.** No external DNS lookups, no GeoIP API calls, no telemetry containing domain strings.
 2. The origin mapper is a pure function over a local in-memory dataset. It makes zero network calls per query.
 3. The Pi-hole password stays on the backend. The browser receives normalized events, never credentials.
-4. These rules implement R1.5 of `requirements.md`. Any code that sends a queried domain to an external service violates the contract.
+4. These rules implement R1.5 of `.kiro/specs/zwacs/requirements.md`. Any code that sends a queried domain to an external service violates the contract.
 
 ## Map rendering
 

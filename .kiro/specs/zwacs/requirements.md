@@ -1,10 +1,10 @@
-# Requirements: NORAD Zombie Defense
+# Requirements: ZWACS
 
 DRAFT for review. Items marked **DECISION** are open.
 
 ## Introduction
 
-NORAD Zombie Defense is a Pi-hole companion that shows home network activity as a WarGames-style big board. Blocked DNS queries launch as zombies from the tracker company's home country toward the user's house. The user intercepts them. Allowed queries appear as quiet green arcs. Tone: fun spooky, not creepy. Category: Resurrection (Kiroween 2026).
+ZWACS is a Pi-hole companion that shows home network activity as a WarGames-style big board. Blocked DNS queries launch as zombies from the tracker company's home country toward the user's house. The user intercepts them. Allowed queries appear as quiet green arcs. Tone: fun spooky, not creepy. Category: Resurrection (Kiroween 2026).
 
 Primary user: a Pi-hole owner who wants to see and understand what their network is blocking.
 
@@ -51,6 +51,10 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 2. WHEN a blocked query arrives, THE SYSTEM SHALL launch a zombie from its origin toward the house.
 3. WHEN an allowed query arrives, THE SYSTEM SHALL draw a low-key arc from the house.
 4. THE SYSTEM SHALL cap on-screen objects and group bursts so the display stays readable and responsive.
+5. WHEN a zombie launches, THE SYSTEM SHALL display a face selected from the zombie face set based on the normalized domain of the blocked query.
+6. THE SYSTEM SHALL select the same face for the same normalized domain every time, across sessions and restarts.
+7 THE SYSTEM SHALL always select a face that exists in the zombie face set.
+8. IF a face image fails to load, THEN THE SYSTEM SHALL fall back to a default face without interrupting the launch.
 
 ### R5. Defense
 **User story:** As a user, I want to shoot zombies down.

@@ -110,7 +110,7 @@ export class PiholeQueryClient {
     this.sdk = new PiHoleClient({
       baseUrl: options.baseUrl,
       password: options.password,
-      userAgent: "norad-zombie-defense/0.1",
+      userAgent: "zwacs/0.1",
     });
     this.pageSize = options.pageSize ?? 200;
   }

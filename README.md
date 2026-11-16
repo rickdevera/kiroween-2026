@@ -4,7 +4,7 @@ This file is part of kiroween-2026, a proprietary software product.
 Unauthorized copying, distribution, or modification is strictly prohibited.
 -->
 
-# NORAD Zombie Defense
+# ZWACS
 
 A Pi-hole companion that shows your home network's blocked DNS queries as a WarGames-style big board. Blocked queries launch as zombies from their tracker company's home country toward your house. Shoot them down.
 
@@ -23,6 +23,16 @@ git clone <repo-url>
 cd kiroween-2026
 npm install
 ```
+
+**Build dataset** (required before first run)
+
+The origin mapper needs a local dataset of tracker-company locations. Build it once after cloning:
+
+```bash
+npm run build:dataset
+```
+
+This downloads the DuckDuckGo Tracker Radar entity map and AdGuard companiesdb, merges them with a bundled country-centroid table, and writes `data/origins.json`. Re-run any time you want a fresher dataset. The file is excluded from version control (`data/origins.json` is in `.gitignore`).
 
 ## Run (local, against a real Pi-hole)
 

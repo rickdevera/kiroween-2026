@@ -1,4 +1,4 @@
-# Tasks: NORAD Zombie Defense
+# Tasks: ZWACS
 
 DRAFT. Order follows the core build first, hardware and sound last. About 20 days to the Dec 4, 2026 deadline.
 
@@ -35,6 +35,8 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [ ] Insight panel and plain-language summary (R7)
 - [ ] Accessibility: keyboard, contrast, reduced motion (R8)
 - [ ] Theme pass: phosphor look, original zombie art, no trademarks (R9)
+- [ ] Zombie faces: add manifest and assets, write selectFace, preload and cache, render on launch, add fallback (R4.6–R4.9)
+- [ ] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.7, R4.8)
 
 ## Phase 6: Ship
 - [ ] Deploy public demo (demo mode) (R2.3, R10.2)

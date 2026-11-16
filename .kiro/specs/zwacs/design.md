@@ -1,4 +1,4 @@
-# Design: NORAD Zombie Defense
+# Design: ZWACS
 
 DRAFT for review. **DECISION** items are not settled.
 
@@ -72,3 +72,11 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, dem
 - **MCP (optional)**: a Pi-hole MCP server to inspect live data while building.
 - **PBT**: mapper, normalizer, status engine as above.
 - Keep a short dev log of what worked for the write-up and blog.
+
+## Zombie faces
+
+- Assets: transparent PNGs in assets/faces/, all normalized to the same canvas size and anchor point.
+- Manifest: faces.json lists each face by id and file. Code reads the manifest and never hardcodes filenames.
+- Selector: selectFace(normalizedDomain, faces) hashes the domain with a fixed, seed-free hash (not Math.random, not a runtime-randomized hash) and maps it to an index with modulo.
+- Loading: all faces are preloaded once at startup and cached. Launch never waits on the network.
+- Fallback: a default face used when an image is missing or fails to load.

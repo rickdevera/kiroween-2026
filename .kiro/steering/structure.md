@@ -8,7 +8,7 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
 inclusion: always
 ---
 
-# Structure Steering — NORAD Zombie Defense
+# Structure Steering — ZWACS
 
 ## Folder layout
 
@@ -36,6 +36,7 @@ kiroween-2026/
 │   └── client/
 ├── data/                  # Static datasets (tracker-ownership, basemap TopoJSON)
 ├── .kiro/                 # Kiro steering, agents, hooks
+│   ├── specs/zwacs/       # Requirements, design, tasks
 │   ├── steering/
 │   ├── agents/
 │   └── hooks/
