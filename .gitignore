@@ -6,3 +6,6 @@ dist/
 coverage/
 .DS_Store
 data/origins.json
+docs/execution/
+scratch/
+*.zip

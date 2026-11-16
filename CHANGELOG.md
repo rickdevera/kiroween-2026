@@ -8,6 +8,15 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There is one entry per execution uuid, newest first, dated from that uuid's source commit.
 
+## [755a0f90] - 2026-11-16
+
+Source commit `65e0d48`.
+
+### Changed
+
+- Renamed the project from NORAD Zombie Defense to ZWACS in the steering files, `README.md`, `package.json`, `package-lock.json`, `src/client/index.html` and `src/server/pihole/client.ts`.
+- Moved the spec files `requirements.md`, `design.md` and `tasks.md` to `.kiro/specs/zwacs/`.
+
 ## [ff8f1977] - 2026-11-15
 
 Source commit `eee64c3`.
