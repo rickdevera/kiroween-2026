@@ -1,0 +1,175 @@
+/**
+ * Copyright (c) 2025 Richard Devera. All rights reserved.
+ * This file is part of kiroween-2026, a proprietary software product.
+ * Unauthorized copying, distribution, or modification is strictly prohibited.
+ */
+import { feature } from "topojson-client";
+import type { Topology, GeometryCollection } from "topojson-specification";
+import { arcPoint, project, HOUSE_LOCATION } from "./projection.js";
+import type { FlyingObject } from "./types.js";
+
+type Ring = number[][];
+
+/** Extract polygon rings (lon/lat) from a land TopoJSON topology. */
+export function landRings(topology: Topology): Ring[] {
+  const land = topology.objects["land"] as GeometryCollection | undefined;
+  if (!land) return [];
+  const fc = feature(topology, land);
+  const rings: Ring[] = [];
+  for (const f of fc.features) {
+    const g = f.geometry;
+    if (g.type === "Polygon") rings.push(...g.coordinates);
+    else if (g.type === "MultiPolygon") for (const p of g.coordinates) rings.push(...p);
+  }
+  return rings;
+}
+
+/** Render the basemap once to an offscreen canvas. */
+export function renderBasemap(rings: Ring[], width: number, height: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext("2d");
+  if (!ctx) return c;
+  ctx.fillStyle = "#06120c";
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = "#0f3a24";
+  ctx.lineWidth = 1;
+  for (let lon = -180; lon <= 180; lon += 30) {
+    const p = project(0, lon, width, height);
+    ctx.beginPath();
+    ctx.moveTo(p.x, 0);
+    ctx.lineTo(p.x, height);
+    ctx.stroke();
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const p = project(lat, 0, width, height);
+    ctx.beginPath();
+    ctx.moveTo(0, p.y);
+    ctx.lineTo(width, p.y);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#0c2a1b";
+  ctx.strokeStyle = "#2f8f5b";
+  for (const ring of rings) {
+    ctx.beginPath();
+    ring.forEach((pt, i) => {
+      const p = project(pt[1] ?? 0, pt[0] ?? 0, width, height);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    });
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  return c;
+}
+
+export function drawHouse(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const p = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.fillStyle = "#e8ffd0";
+  ctx.strokeStyle = "#7dffb0";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-9, 0);
+  ctx.lineTo(0, -9);
+  ctx.lineTo(9, 0);
+  ctx.lineTo(9, 9);
+  ctx.lineTo(-9, 9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#06120c";
+  ctx.fillRect(-2, 3, 4, 6);
+  ctx.restore();
+}
+
+/** Cartoon zombie head: green face, mismatched eyes, stitched mouth. */
+export function drawZombie(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#7ed957";
+  ctx.strokeStyle = "#1d4d1a";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(-r * 0.4, -r * 0.2, r * 0.25, 0, Math.PI * 2);
+  ctx.arc(r * 0.4, -r * 0.2, r * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#1d4d1a";
+  ctx.fillRect(-r * 0.43, -r * 0.24, r * 0.1, r * 0.1);
+  ctx.fillRect(r * 0.37, -r * 0.22, r * 0.07, r * 0.07);
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.5, r * 0.4);
+  ctx.lineTo(r * 0.5, r * 0.4);
+  ctx.stroke();
+  for (let i = -2; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(i * r * 0.2, r * 0.3);
+    ctx.lineTo(i * r * 0.2, r * 0.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawObject(
+  ctx: CanvasRenderingContext2D,
+  o: FlyingObject,
+  w: number,
+  h: number,
+): void {
+  const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
+  const origin = project(o.origin.lat, o.origin.lon, w, h);
+  const t = Math.min(1, o.elapsed / o.duration);
+  const dist = Math.hypot(house.x - origin.x, house.y - origin.y);
+  const lift = dist * 0.25;
+  if (o.status === "blocked") {
+    const head = arcPoint(origin, house, t, lift);
+    ctx.strokeStyle = "rgba(126,217,87,0.25)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const p = arcPoint(origin, house, (t * i) / 12, lift);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    drawZombie(ctx, head.x, head.y, 7);
+  } else {
+    ctx.strokeStyle = "rgba(125,255,176,0.18)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) {
+      const p = arcPoint(house, origin, (t * i) / 16, lift);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+}
+
+/** Horde marker: a cluster of three heads with a count, drawn beside the house. */
+export function drawHorde(
+  ctx: CanvasRenderingContext2D,
+  count: number,
+  w: number,
+  h: number,
+): void {
+  if (count <= 0) return;
+  const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
+  const x = house.x - 60;
+  const y = house.y - 30;
+  drawZombie(ctx, x - 8, y + 4, 8);
+  drawZombie(ctx, x + 8, y + 4, 8);
+  drawZombie(ctx, x, y - 6, 9);
+  ctx.fillStyle = "#e8ffd0";
+  ctx.font = "bold 14px monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("HORDE x" + count, x, y + 28);
+}

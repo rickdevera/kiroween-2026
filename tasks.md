@@ -3,27 +3,27 @@
 DRAFT. Order follows the core build first, hardware and sound last. About 20 days to the Dec 4, 2026 deadline.
 
 ## Phase 0: Setup
-- [ ] Create public GitHub repo with open-source license and README stub
-- [ ] Commit `.kiro/` (specs, steering, hooks); confirm it is not in `.gitignore`
-- [ ] Write steering docs: product, tech, structure
-- [ ] Decide stack, mapping source, defense style (see design.md decisions)
+- [x] Create public GitHub repo with open-source license and README stub
+- [x] Commit `.kiro/` (specs, steering, hooks); confirm it is not in `.gitignore`
+- [x] Write steering docs: product, tech, structure
+- [x] Decide stack, mapping source, defense style (see design.md decisions)
 - [ ] Request Kiro credits (deadline Dec 1, 12 pm PT)
 
 ## Phase 1: Data in
-- [ ] Pi-hole client: auth, poll, classify blocked/allowed (R1)
-- [ ] Error handling and reconnect (R1.3, R1.4)
-- [ ] Demo data: generate synthetic recorded queries (R2)
-- [ ] Demo source with the same event shape as live
+- [x] Pi-hole client: auth, poll, classify blocked/allowed (R1)
+- [x] Error handling and reconnect (R1.3, R1.4)
+- [x] Demo data: generate synthetic recorded queries (R2)
+- [x] Demo source with the same event shape as live
 
 ## Phase 2: Origin mapping
-- [ ] Domain normalizer + property-based tests (R3.4)
-- [ ] Local domain -> company -> country dataset (R3.1)
-- [ ] Mapper with unknown fallback + property-based tests (R3.2, R3.3, R3.5)
+- [x] Domain normalizer + property-based tests (R3.4)
+- [x] Local domain -> company -> country dataset (R3.1)
+- [x] Mapper with unknown fallback + property-based tests (R3.2, R3.3, R3.5)
 
 ## Phase 3: Big board
-- [ ] World map + house marker (R4.1)
-- [ ] Zombie launches and allowed arcs (R4.2, R4.3)
-- [ ] Burst handling and object cap (R4.4)
+- [x] World map + house marker (R4.1)
+- [x] Zombie launches and allowed arcs (R4.2, R4.3)
+- [x] Burst handling and object cap (R4.4)
 
 ## Phase 4: Defense and status
 - [ ] Click-to-fire missiles, hit detection, tally (R5.1, R5.2)

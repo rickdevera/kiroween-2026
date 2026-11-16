@@ -48,7 +48,6 @@ const UNKNOWN_ORIGIN: Origin = {
   country: "Unknown",
   lat: 0,
   lon: -30,
-  company: undefined,
   confidence: "unknown",
 };
 

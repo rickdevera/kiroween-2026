@@ -13,7 +13,6 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import type { Mock } from "vitest";
 import { PiholeQueryClient, backoffDelay, isRetryable } from "../../../src/server/pihole/client.js";
 import type { PiholeError } from "../../../src/server/types.js";
 

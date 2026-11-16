@@ -3,13 +3,17 @@
  * This file is part of kiroween-2026, a proprietary software product.
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
+import { createBoard } from "./board/board.js";
+import { startHarness } from "./board/harness.js";
 
-/**
- * Browser entry point — Phase 1 stub.
- * Board renderer and game loop are Phase 3+ work.
- */
-
-const root = document.getElementById("app");
-if (root) {
-  root.textContent = "NORAD Zombie Defense — loading…";
+const canvas = document.getElementById("board");
+if (canvas instanceof HTMLCanvasElement) {
+  canvas.width = 1280;
+  canvas.height = 640;
+  createBoard(canvas)
+    .then((board) => {
+      // Dev-only synthetic feed. Backend stream wiring is a later phase.
+      if (import.meta.env.DEV) startHarness(board);
+    })
+    .catch((err: unknown) => console.error("board failed to start", err));
 }
