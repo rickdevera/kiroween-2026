@@ -22,10 +22,18 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
         max-height: 100vh;
         margin: 0 auto;
       }
+      #auto-label {
+        position: fixed;
+        right: 12px;
+        top: 8px;
+        color: #e8ffd0;
+        font: bold 14px monospace;
+      }
     </style>
   </head>
   <body>
     <canvas id="board"></canvas>
+    <label id="auto-label"><input type="checkbox" id="auto-defense" /> Auto-defense</label>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

@@ -5,8 +5,9 @@
  */
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
+import { zombiePosition } from "./defense.js";
 import { arcPoint, project, HOUSE_LOCATION } from "./projection.js";
-import type { FlyingObject } from "./types.js";
+import type { FlyingObject, Missile } from "./types.js";
 
 type Ring = number[][];
 
@@ -130,7 +131,7 @@ export function drawObject(
   const dist = Math.hypot(house.x - origin.x, house.y - origin.y);
   const lift = dist * 0.25;
   if (o.status === "blocked") {
-    const head = arcPoint(origin, house, t, lift);
+    const head = zombiePosition(o, w, h);
     ctx.strokeStyle = "rgba(126,217,87,0.25)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -172,4 +173,31 @@ export function drawHorde(
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
   ctx.fillText("HORDE x" + count, x, y + 28);
+}
+
+/** Missile: a short bright streak from the house toward its target. */
+export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
+  const t = Math.min(1, m.elapsed / m.duration);
+  const x = m.x0 + (m.x1 - m.x0) * t;
+  const y = m.y0 + (m.y1 - m.y0) * t;
+  const tx = m.x0 + (m.x1 - m.x0) * Math.max(0, t - 0.12);
+  const ty = m.y0 + (m.y1 - m.y0) * Math.max(0, t - 0.12);
+  ctx.save();
+  ctx.strokeStyle = "#e8ffd0";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(tx, ty);
+  ctx.lineTo(x, y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Plain-text status readout in the top-left corner. Styling is Phase 5. */
+export function drawHud(ctx: CanvasRenderingContext2D, lines: string[]): void {
+  ctx.save();
+  ctx.fillStyle = "#e8ffd0";
+  ctx.font = "bold 14px monospace";
+  ctx.textAlign = "left";
+  lines.forEach((line, i) => ctx.fillText(line, 12, 22 + i * 18));
+  ctx.restore();
 }

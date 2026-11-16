@@ -30,8 +30,28 @@ export interface FlyingObject {
   duration: number;
 }
 
+/** A missile in flight from the house toward a fixed target point (canvas pixels). */
+export interface Missile {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** Milliseconds elapsed. */
+  elapsed: number;
+  /** Total flight time in milliseconds. */
+  duration: number;
+  /** Zombie an auto-defense missile was aimed at, so it is not targeted twice. */
+  targetId?: string;
+}
 export interface BoardState {
   active: FlyingObject[];
+  missiles: Missile[];
+  /** Zombies removed by a missile. */
+  downed: number;
+  /** Zombies that reached the house. Cosmetic. */
+  breached: number;
+  /** Milliseconds since auto-defense last fired. */
+  autoElapsedMs: number;
   queue: BoardEvent[];
   /** Events aggregated into the horde marker, not individually shown. */
   horde: number;

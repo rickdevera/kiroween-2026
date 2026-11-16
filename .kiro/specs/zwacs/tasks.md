@@ -26,17 +26,26 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [x] Burst handling and object cap (R4.4)
 
 ## Phase 4: Defense and status
-- [ ] Click-to-fire missiles, hit detection, tally (R5.1, R5.2)
-- [ ] Breach handling (R5.3)
-- [ ] Auto-defense toggle if kept (R5.4)
-- [ ] Status engine: rolling window, DEFCON + property-based tests (R6)
+- [x] Click-to-fire missiles, hit detection, tally (R5.1, R5.2)
+- [x] Breach handling (R5.3)
+- [x] Auto-defense toggle if kept (R5.4)
+- [x] Status engine: rolling window, DEFCON + property-based tests (R6)
+
+## Phase 4b: Defense rework
+- [ ] Remove breach handling and stats; add the perimeter detonation state (R5.3)
+- [ ] Auto-detonate each zombie at a random point in the perimeter band (R5.4)
+- [ ] Manual fire becomes optional early detonation with no effect on block stats; fixed hitbox in one place (R5.1, R5.2)
+- [ ] Tally counts every destroyed zombie (R5.5; settle the DECISION first)
+- [ ] Pale-white thin, dim arcs for allowed queries; green zombies (R4.2, R4.3)
+- [ ] Explosion animation and reduced-motion fade (R8.3)
+- [ ] Property-based tests: every zombie ends shot or detonated, never breached; detonation point is always on the path, before the house, inside the band (R5.3, R5.4)
 
 ## Phase 5: Insight and polish
 - [ ] Insight panel and plain-language summary (R7)
 - [ ] Accessibility: keyboard, contrast, reduced motion (R8)
 - [ ] Theme pass: phosphor look, original zombie art, no trademarks (R9)
-- [ ] Zombie faces: add manifest and assets, write selectFace, preload and cache, render on launch, add fallback (R4.6–R4.9)
-- [ ] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.7, R4.8)
+- [ ] Zombie faces: add manifest and assets, write selectFace, preload and cache, render on launch, add fallback (R4.5–R4.8)
+- [ ] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.6, R4.7)
 
 ## Phase 6: Ship
 - [ ] Deploy public demo (demo mode) (R2.3, R10.2)

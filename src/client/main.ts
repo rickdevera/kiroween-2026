@@ -12,6 +12,11 @@ if (canvas instanceof HTMLCanvasElement) {
   canvas.height = 640;
   createBoard(canvas)
     .then((board) => {
+      const toggle = document.getElementById("auto-defense");
+      if (toggle instanceof HTMLInputElement) {
+        toggle.checked = false;
+        toggle.addEventListener("change", () => board.setAutoDefense(toggle.checked));
+      }
       // Dev-only synthetic feed. Backend stream wiring is a later phase.
       if (import.meta.env.DEV) startHarness(board);
     })

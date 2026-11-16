@@ -14,7 +14,17 @@ export const DEFAULT_CONFIG: BoardConfig = {
 };
 
 export function createState(): BoardState {
-  return { active: [], queue: [], horde: 0, finished: 0, pushed: 0 };
+  return {
+    active: [],
+    missiles: [],
+    downed: 0,
+    breached: 0,
+    autoElapsedMs: 0,
+    queue: [],
+    horde: 0,
+    finished: 0,
+    pushed: 0,
+  };
 }
 
 function spawn(ev: BoardEvent, cfg: BoardConfig): FlyingObject {
@@ -51,6 +61,10 @@ export function step(state: BoardState, dtMs: number, cfg: BoardConfig): void {
   const dt = Math.max(0, dtMs);
   for (const o of state.active) o.elapsed += dt;
   const before = state.active.length;
+  // A blocked zombie whose flight ends has reached the house: a breach. Allowed arcs just end.
+  state.breached += state.active.filter(
+    (o) => o.elapsed >= o.duration && o.status === "blocked",
+  ).length;
   state.active = state.active.filter((o) => o.elapsed < o.duration);
   state.finished += before - state.active.length;
   fill(state, cfg);
