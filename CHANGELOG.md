@@ -8,6 +8,14 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There is one entry per execution uuid, newest first, dated from that uuid's source commit.
 
+## [f4d63a0e] - 2026-11-16
+
+Source commit `862ca80`.
+
+### Changed
+
+- Execution packets are no longer tracked in the repo. `docs/execution/`, `scratch/` and `*.zip` are now ignored in `.gitignore`, and the 31 packet files under `docs/execution/` were removed from the index. The files stay on disk.
+
 ## [755a0f90] - 2026-11-16
 
 Source commit `65e0d48`.

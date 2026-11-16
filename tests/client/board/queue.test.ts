@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import * as fc from "fast-check";
+import { EXPLOSION_DURATION_MS } from "../../../src/client/board/defenseConfig.js";
 import { createState, enqueue, step } from "../../../src/client/board/queue.js";
 import type { BoardConfig, BoardEvent } from "../../../src/client/board/types.js";
 
@@ -37,7 +38,8 @@ describe("object cap and horde", () => {
   it("promotes queued events as objects finish", () => {
     const s = createState();
     for (let i = 0; i < 8; i++) enqueue(s, ev(i), cfg);
-    step(s, 1001, cfg);
+    step(s, 1001, cfg); // all five detonate
+    step(s, EXPLOSION_DURATION_MS, cfg); // explosions end
     expect(s.active.length).toBe(3);
     expect(s.queue.length).toBe(0);
     expect(s.finished).toBe(5);

@@ -16,20 +16,13 @@ import {
   renderBasemap,
 } from "./draw.js";
 import { createState, DEFAULT_CONFIG, enqueue, step } from "./queue.js";
-import {
-  createStatus,
-  recordBreach,
-  recordDowned,
-  recordEvent,
-  snapshot,
-  statusLines,
-} from "../status/status.js";
+import { createStatus, recordEvent, recordScore, snapshot, statusLines } from "../status/status.js";
 import type { BoardConfig, BoardEvent } from "./types.js";
 
 export interface Board {
   /** Feed an event to the board. */
   pushEvent: (ev: BoardEvent) => void;
-  /** Turn auto-defense on or off. Default off. Manual fire works either way. */
+  /** Turn auto-defense on or off. Default on. Auto-detonation and manual fire work either way. */
   setAutoDefense: (on: boolean) => void;
   stop: () => void;
 }
@@ -47,9 +40,13 @@ export async function createBoard(
   let basemap = renderBasemap(rings, canvas.width, canvas.height);
   const state = createState();
   const status = createStatus();
-  let auto = false;
-  let syncedDowned = 0;
-  let syncedBreached = 0;
+  let auto = true;
+  let syncedScore = 0;
+  // Existing reduced-motion signal: the browser preference. Read live so a change applies at once.
+  const motionQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : undefined;
   let raf = 0;
   let last = performance.now();
 
@@ -61,12 +58,11 @@ export async function createBoard(
     }
     step(state, dt, config);
     stepDefense(state, dt, canvas.width, canvas.height, auto);
-    recordDowned(status, state.downed - syncedDowned);
-    recordBreach(status, state.breached - syncedBreached);
-    syncedDowned = state.downed;
-    syncedBreached = state.breached;
+    recordScore(status, state.score - syncedScore);
+    syncedScore = state.score;
     ctx.drawImage(basemap, 0, 0);
-    for (const o of state.active) drawObject(ctx, o, canvas.width, canvas.height);
+    for (const o of state.active)
+      drawObject(ctx, o, canvas.width, canvas.height, motionQuery?.matches ?? false);
     drawHouse(ctx, canvas.width, canvas.height);
     drawHorde(ctx, state.horde, canvas.width, canvas.height);
     for (const m of state.missiles) drawMissile(ctx, m);

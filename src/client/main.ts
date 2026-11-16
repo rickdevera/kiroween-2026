@@ -14,7 +14,7 @@ if (canvas instanceof HTMLCanvasElement) {
     .then((board) => {
       const toggle = document.getElementById("auto-defense");
       if (toggle instanceof HTMLInputElement) {
-        toggle.checked = false;
+        toggle.checked = true;
         toggle.addEventListener("change", () => board.setAutoDefense(toggle.checked));
       }
       // Dev-only synthetic feed. Backend stream wiring is a later phase.

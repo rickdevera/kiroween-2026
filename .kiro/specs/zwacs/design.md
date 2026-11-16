@@ -23,13 +23,13 @@ Recorded demo data -----^                                  ^
 7. **Game loop** - zombie lifecycle, firing, hit detection, tally.
 8. **Status engine** - rolling window, DEFCON, totals.
 9. **Insight panel** - top domains, companies, clients, plain-language summary.
-10. **Settings** - Pi-hole URL/password, auto-defense, motion, sound.
+10. **Settings** - Pi-hole URL/password, auto-detonation (on by default), motion, sound.
 
 ## Data model
 
 - `QueryEvent { id, time, domain, client, status: blocked|allowed }`
 - `Origin { country, lat, lon, company?, confidence: known|unknown }`
-- `Zombie { id, event, origin, state: inbound|downed|breached }`
+- `Zombie { id, event, origin, state: inbound|shot|detonated }`
 - `Status { windowSeconds, blockRate, defcon, totals }`
 
 ## Decisions needed
@@ -39,7 +39,7 @@ Recorded demo data -----^                                  ^
 | Stack | TypeScript web app (Vite + canvas/SVG map) / Python backend + web front end | TS keeps one language; Python may be quicker for you on the Pi-hole side |
 | Origin mapping | Tracker-ownership dataset (local) / upstream IP + GeoIP | Dataset is private and fast but incomplete; GeoIP is broader but leaks queried domains and needs resolving blocked names |
 | Map rendering | Canvas + simple projection / D3 geo | Canvas is simpler and faster for many objects; D3 gives better map polish |
-| Defense | Manual / auto / both | Manual is more fun and more novel; auto helps a wall display |
+| Defense | **Decided:** zombies always detonate (auto, random point in the perimeter band); manual fire is optional and cosmetic | Shows Pi-hole working on a wall display; manual fire keeps the fun without affecting blocking |
 | Hosting demo | Static site with bundled demo data | Free and simple; real Pi-hole mode runs locally |
 
 ## Error handling
@@ -61,6 +61,9 @@ Unit tests for the Pi-hole client (mock API), normalizer, mapper, and status eng
 - **Mapper**: deterministic; always returns valid lat/lon (-90..90, -180..180) or the fallback; never throws on any string.
 - **Status engine**: DEFCON never gets calmer as block rate rises; totals equal blocked + allowed.
 - **Event ordering**: processing events in any order never loses or duplicates one.
+- **Game score**: never exceeds the blocked total; Pi-hole totals are identical whether or not the user fires at anything.
+- **Defense**: every zombie ends in exactly one terminal state (shot or detonated), never breached; the detonation point is always on the flight path, before the house, and inside the perimeter band.
+- **Face selector**: same normalized domain gives the same face; the result is always a manifest entry; output is spread across the set (loose bound, not uniform).
 
 Manual/visual checks: burst performance, reduced-motion, keyboard-only play, demo mode on the public URL.
 
@@ -80,3 +83,13 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, dem
 - Selector: selectFace(normalizedDomain, faces) hashes the domain with a fixed, seed-free hash (not Math.random, not a runtime-randomized hash) and maps it to an index with modulo.
 - Loading: all faces are preloaded once at startup and cached. Launch never waits on the network.
 - Fallback: a default face used when an image is missing or fails to load.
+## Defense behavior
+
+- Every zombie ends in exactly one terminal state: shot or detonated. There is no breach state, because a blocked DNS query cannot reach the house.
+- The detonation point is chosen at launch, at random within a configurable perimeter band along the flight path. Band edges are defined in one place. Face selection stays stable per domain, so this randomness does not change which face a domain gets.
+- A user missile that reaches a zombie detonates it early. User fire never affects Pi-hole statistics.
+- Two separate counters: Pi-hole stats (queries, blocked, allowed) and the game score (zombies shot before auto-detonation). The game score never feeds the status engine or DEFCON.
+- Hit detection uses a fixed hitbox defined in one place, independent of the sprite, so changing the art does not change gameplay.
+- Config constants: perimeter band, explosion duration, flight time.
+- Allowed arcs are thin, dim and pale white. Zombies are green and bright. Color is never the only cue: thickness and brightness also differ.
+- Reduced motion: explosions become a simple fade.

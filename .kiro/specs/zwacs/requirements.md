@@ -4,14 +4,15 @@ DRAFT for review. Items marked **DECISION** are open.
 
 ## Introduction
 
-ZWACS is a Pi-hole companion that shows home network activity as a WarGames-style big board. Blocked DNS queries launch as zombies from the tracker company's home country toward the user's house. The user intercepts them. Allowed queries appear as quiet green arcs. Tone: fun spooky, not creepy. Category: Resurrection (Kiroween 2026).
+ZWACS is a Pi-hole companion that shows home network activity as a WarGames-style big board. Blocked DNS queries launch as zombies from the tracker company's home country toward the user's house. The user intercepts them. Allowed queries appear as quiet pale-white arcs. Every zombie is destroyed before it reaches the house, which shows Pi-hole doing its job; the user can also shoot zombies down early. Tone: fun spooky, not creepy. Category: Resurrection (Kiroween 2026).
 
 Primary user: a Pi-hole owner who wants to see and understand what their network is blocking.
 
 ## Glossary
 
 - **Zombie**: a blocked DNS query, drawn as an incoming launch.
-- **Arc**: an allowed DNS query, drawn as a quiet outbound line.
+- **Arc**: an allowed DNS query, drawn as a thin, dim, pale-white outbound line.
+- **Perimeter**: the defense band around the house where zombies detonate.
 - **Origin**: the country/location assigned to a domain.
 - **DEFCON**: a 1-5 status level derived from the recent block rate.
 - **Demo mode**: replayed recorded data, no Pi-hole needed.
@@ -48,26 +49,26 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 **User story:** As a user, I want a world map that looks like a command center.
 
 1. THE SYSTEM SHALL render a world map with the user's house marked.
-2. WHEN a blocked query arrives, THE SYSTEM SHALL launch a zombie from its origin toward the house.
-3. WHEN an allowed query arrives, THE SYSTEM SHALL draw a low-key arc from the house.
+2. WHEN a blocked query arrives, THE SYSTEM SHALL launch a green zombie from its origin toward the house.
+3. WHEN an allowed query arrives, THE SYSTEM SHALL draw a thin, dim, pale-white arc from the house.
 4. THE SYSTEM SHALL cap on-screen objects and group bursts so the display stays readable and responsive.
 5. WHEN a zombie launches, THE SYSTEM SHALL display a face selected from the zombie face set based on the normalized domain of the blocked query.
 6. THE SYSTEM SHALL select the same face for the same normalized domain every time, across sessions and restarts.
-7 THE SYSTEM SHALL always select a face that exists in the zombie face set.
+7. THE SYSTEM SHALL always select a face that exists in the zombie face set.
 8. IF a face image fails to load, THEN THE SYSTEM SHALL fall back to a default face without interrupting the launch.
 
 ### R5. Defense
-**User story:** As a user, I want to shoot zombies down.
+**User story:** As a user, I want to see my network defended in real time, and shoot some zombies down myself for fun.
 
 1. WHEN the user clicks or taps a target (or presses the launch control), THE SYSTEM SHALL fire a missile at it.
-2. WHEN a missile reaches a zombie, THE SYSTEM SHALL remove the zombie and add to the tally.
-3. IF a zombie reaches the house, THEN THE SYSTEM SHALL record a "breach" in the stats (cosmetic, since DNS is already blocked).
-4. WHERE auto-defense is enabled, THE SYSTEM SHALL intercept zombies automatically.
-**DECISION:** manual only, auto only, or both.
+2. WHEN a missile reaches a zombie, THE SYSTEM SHALL detonate that zombie early. User fire SHALL NOT change any block statistics and SHALL NOT be required.
+3. THE SYSTEM SHALL destroy every zombie before it reaches the house. WHEN a zombie reaches the perimeter, THE SYSTEM SHALL detonate it.
+4. THE SYSTEM SHALL, by default, detonate each zombie at a random point along its flight path within the perimeter band, to show blocking in real time.
+5. THE SYSTEM SHALL keep a game score equal to the number of zombies the user shot before they auto-detonated. The game score SHALL NOT change any Pi-hole statistic.
 
 ### R6. DEFCON and stats
 1. THE SYSTEM SHALL compute a DEFCON level from the block rate over a rolling window.
-2. THE SYSTEM SHALL show totals: queries, blocked, allowed, zombies downed.
+2. THE SYSTEM SHALL show Pi-hole totals (queries, blocked, allowed) and, separately, the game score (zombies shot).
 3. A higher block rate SHALL never produce a calmer DEFCON level.
 
 ### R7. Insight panel
@@ -80,11 +81,11 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 ### R8. Accessibility and controls
 1. THE SYSTEM SHALL be fully playable with a single pointer/click input.
 2. THE SYSTEM SHALL support keyboard-only operation.
-3. THE SYSTEM SHALL provide high-contrast colors and a reduced-motion option.
+3. THE SYSTEM SHALL provide high-contrast colors and a reduced-motion option in which explosions are a simple fade.
 4. WHERE sound exists (optional), THE SYSTEM SHALL provide mute and volume controls and default to muted.
 
 ### R9. Theme
-1. THE SYSTEM SHALL use a green-phosphor command-center look with fun-spooky zombie art (original, not copied from any game or brand).
+1. THE SYSTEM SHALL use a green-phosphor command-center look with fun-spooky zombie art (original, not copied from any game or brand), with pale white reserved for allowed traffic.
 2. THE SYSTEM SHALL NOT use third-party trademarks, characters, or copyrighted audio.
 
 ### R10. Packaging

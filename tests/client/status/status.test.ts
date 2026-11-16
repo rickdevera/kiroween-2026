@@ -9,8 +9,7 @@ import {
   WINDOW_MS,
   createStatus,
   defconFor,
-  recordBreach,
-  recordDowned,
+  recordScore,
   recordEvent,
   snapshot,
   statusLines,
@@ -81,14 +80,18 @@ describe("totals", () => {
       ),
     );
   });
-  it("tracks downed and breaches", () => {
+  it("keeps the game score apart from the Pi-hole totals and DEFCON", () => {
     const s = createStatus();
-    recordDowned(s);
-    recordDowned(s, 2);
-    recordBreach(s);
-    const t = snapshot(s, 0).totals;
-    expect(t.downed).toBe(3);
-    expect(t.breached).toBe(1);
+    recordEvent(s, 0, "blocked");
+    recordEvent(s, 1, "allowed");
+    const before = snapshot(s, 2);
+    recordScore(s);
+    recordScore(s, 2);
+    const after = snapshot(s, 2);
+    expect(after.score).toBe(3);
+    expect(after.totals).toEqual(before.totals);
+    expect(after.defcon).toBe(before.defcon);
+    expect(after.blockRate).toBe(before.blockRate);
   });
   it("formats plain text lines", () => {
     const lines = statusLines(snapshot(createStatus(), 0), false);

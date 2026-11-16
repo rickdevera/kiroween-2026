@@ -6,10 +6,18 @@
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import { zombiePosition } from "./defense.js";
+import { EXPLOSION_DURATION_MS } from "./defenseConfig.js";
 import { arcPoint, project, HOUSE_LOCATION } from "./projection.js";
 import type { FlyingObject, Missile } from "./types.js";
 
 type Ring = number[][];
+/**
+ * Arc styles. Allowed arcs are thin, dim and pale white. Zombie trails are thicker, brighter and
+ * green. Width and alpha differ as well as color, so color is never the only cue.
+ */
+export const ALLOWED_ARC_STYLE = { color: "rgba(236,242,248,", alpha: 0.2, width: 0.75 } as const;
+export const ZOMBIE_TRAIL_STYLE = { color: "rgba(126,255,87,", alpha: 0.75, width: 2.5 } as const;
+const rgba = (st: { color: string; alpha: number }): string => st.color + st.alpha + ")";
 
 /** Extract polygon rings (lon/lat) from a land TopoJSON topology. */
 export function landRings(topology: Topology): Ring[] {
@@ -119,11 +127,54 @@ export function drawZombie(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
+/**
+ * Explosion at (x, y). progress runs 0 to 1. Normal motion: an expanding ring and burst that fade
+ * out. Reduced motion: a fixed-size flash that only fades, with no growth.
+ */
+export function drawExplosion(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  progress: number,
+  reducedMotion: boolean,
+): void {
+  const p = Math.min(1, Math.max(0, progress));
+  const alpha = 1 - p;
+  ctx.save();
+  if (reducedMotion) {
+    ctx.fillStyle = "rgba(255,240,170," + alpha * 0.8 + ")";
+    ctx.beginPath();
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const r = 6 + p * 22;
+    ctx.strokeStyle = "rgba(255,200,80," + alpha + ")";
+    ctx.lineWidth = 3 * alpha + 0.5;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,240,170," + alpha * 0.7 + ")";
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(126,255,87," + alpha + ")";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6);
+      ctx.lineTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
 export function drawObject(
   ctx: CanvasRenderingContext2D,
   o: FlyingObject,
   w: number,
   h: number,
+  reducedMotion = false,
 ): void {
   const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
   const origin = project(o.origin.lat, o.origin.lon, w, h);
@@ -132,8 +183,12 @@ export function drawObject(
   const lift = dist * 0.25;
   if (o.status === "blocked") {
     const head = zombiePosition(o, w, h);
-    ctx.strokeStyle = "rgba(126,217,87,0.25)";
-    ctx.lineWidth = 1;
+    if (o.state !== "inbound") {
+      drawExplosion(ctx, head.x, head.y, o.explosionMs / EXPLOSION_DURATION_MS, reducedMotion);
+      return;
+    }
+    ctx.strokeStyle = rgba(ZOMBIE_TRAIL_STYLE);
+    ctx.lineWidth = ZOMBIE_TRAIL_STYLE.width;
     ctx.beginPath();
     for (let i = 0; i <= 12; i++) {
       const p = arcPoint(origin, house, (t * i) / 12, lift);
@@ -143,8 +198,8 @@ export function drawObject(
     ctx.stroke();
     drawZombie(ctx, head.x, head.y, 7);
   } else {
-    ctx.strokeStyle = "rgba(125,255,176,0.18)";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = rgba(ALLOWED_ARC_STYLE);
+    ctx.lineWidth = ALLOWED_ARC_STYLE.width;
     ctx.beginPath();
     for (let i = 0; i <= 16; i++) {
       const p = arcPoint(house, origin, (t * i) / 16, lift);

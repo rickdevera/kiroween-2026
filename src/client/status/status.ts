@@ -26,8 +26,8 @@ export interface StatusState {
   window: { time: number; status: "blocked" | "allowed" }[];
   blocked: number;
   allowed: number;
-  downed: number;
-  breached: number;
+  /** Game score. Kept apart from the Pi-hole totals; never read by the DEFCON calculation. */
+  score: number;
 }
 
 export interface Totals {
@@ -35,8 +35,6 @@ export interface Totals {
   queries: number;
   blocked: number;
   allowed: number;
-  downed: number;
-  breached: number;
 }
 
 export interface StatusSnapshot {
@@ -44,11 +42,14 @@ export interface StatusSnapshot {
   /** Blocked share of events inside the window, in [0,1]. 0 when the window is empty. */
   blockRate: number;
   defcon: Defcon;
+  /** Pi-hole totals only. */
   totals: Totals;
+  /** Game score: zombies the user shot before auto-detonation. Not a Pi-hole statistic. */
+  score: number;
 }
 
 export function createStatus(): StatusState {
-  return { window: [], blocked: 0, allowed: 0, downed: 0, breached: 0 };
+  return { window: [], blocked: 0, allowed: 0, score: 0 };
 }
 
 /** DEFCON for a block rate. 5 is calm, 1 is most alarmed. A higher rate never gives a higher number. */
@@ -72,14 +73,10 @@ export function recordEvent(s: StatusState, time: number, status: "blocked" | "a
   prune(s, time);
 }
 
-export function recordDowned(s: StatusState, n = 1): void {
-  s.downed += n;
+/** Add to the game score. Does not touch totals, the window, or DEFCON. */
+export function recordScore(s: StatusState, n = 1): void {
+  s.score += n;
 }
-
-export function recordBreach(s: StatusState, n = 1): void {
-  s.breached += n;
-}
-
 /** Status as of now (ms). Old events leave the window; totals keep counting. */
 export function snapshot(s: StatusState, now: number): StatusSnapshot {
   prune(s, now);
@@ -94,9 +91,8 @@ export function snapshot(s: StatusState, now: number): StatusSnapshot {
       queries: s.blocked + s.allowed,
       blocked: s.blocked,
       allowed: s.allowed,
-      downed: s.downed,
-      breached: s.breached,
     },
+    score: s.score,
   };
 }
 
@@ -106,7 +102,7 @@ export function statusLines(snap: StatusSnapshot, autoDefense: boolean): string[
   return [
     "DEFCON " + snap.defcon + "  (block rate " + Math.round(snap.blockRate * 100) + "%)",
     "Queries " + t.queries + "  Blocked " + t.blocked + "  Allowed " + t.allowed,
-    "Zombies downed " + t.downed + "  Breaches " + t.breached,
+    "Game score (zombies shot) " + snap.score,
     "Auto-defense " + (autoDefense ? "ON" : "OFF"),
   ];
 }

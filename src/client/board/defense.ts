@@ -70,11 +70,15 @@ export function fireMissile(
 }
 
 function isInbound(o: FlyingObject): boolean {
-  return o.status === "blocked" && o.elapsed < o.duration;
+  return o.status === "blocked" && o.state === "inbound";
 }
-
-/** Remove the zombie under the point, if any. Downed zombies leave play, so none is counted twice. */
-function resolveArrival(state: BoardState, target: Point, w: number, h: number): void {
+/**
+ * Detonate early the inbound zombie under the target of a missile, if any. The zombie becomes
+ * "shot" and explodes where it is. Only user fire adds to the game score. Nothing here touches
+ * Pi-hole statistics.
+ */
+function resolveArrival(state: BoardState, m: Missile, w: number, h: number): void {
+  const target = { x: m.x1, y: m.y1 };
   const zombies = state.active.filter(isInbound);
   const i = findHit(
     target,
@@ -82,9 +86,10 @@ function resolveArrival(state: BoardState, target: Point, w: number, h: number):
   );
   const hit = i >= 0 ? zombies[i] : undefined;
   if (!hit) return;
-  state.active = state.active.filter((o) => o !== hit);
-  state.downed += 1;
-  state.finished += 1;
+  hit.state = "shot";
+  hit.explosionMs = 0;
+  state.shot += 1;
+  if (m.targetId === undefined) state.score += 1;
 }
 
 /** Auto-defense: aim at the zombie that will arrive soonest and is not already targeted. */
@@ -93,7 +98,7 @@ function autoFire(state: BoardState, w: number, h: number): void {
   let pick: FlyingObject | undefined;
   for (const z of state.active) {
     if (!isInbound(z) || targeted.has(z.id)) continue;
-    if (z.elapsed + MISSILE_DURATION_MS >= z.duration) continue; // would breach first
+    if (z.elapsed + MISSILE_DURATION_MS >= z.detonateAt * z.duration) continue; // detonates first
     if (!pick || z.duration - z.elapsed < pick.duration - pick.elapsed) pick = z;
   }
   if (!pick) return;
@@ -114,7 +119,7 @@ export function stepDefense(
   for (const m of state.missiles) m.elapsed += dt;
   const landed = state.missiles.filter((m) => m.elapsed >= m.duration);
   state.missiles = state.missiles.filter((m) => m.elapsed < m.duration);
-  for (const m of landed) resolveArrival(state, { x: m.x1, y: m.y1 }, w, h);
+  for (const m of landed) resolveArrival(state, m, w, h);
   if (auto) {
     state.autoElapsedMs += dt;
     if (state.autoElapsedMs >= AUTO_INTERVAL_MS) autoFire(state, w, h);

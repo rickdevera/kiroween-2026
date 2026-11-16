@@ -19,15 +19,23 @@ export interface LatLon {
   lon: number;
 }
 
+/** Zombie life cycle. There is no breach state: every zombie ends shot or detonated. */
+export type ZombieState = "inbound" | "shot" | "detonated";
 /** An event currently animating on the board. */
 export interface FlyingObject {
   id: string;
   status: "blocked" | "allowed";
   origin: LatLon;
-  /** Milliseconds elapsed. */
+  /** Milliseconds elapsed along the flight path. Frozen once a zombie is shot or detonated. */
   elapsed: number;
   /** Total flight time in milliseconds. */
   duration: number;
+  /** Zombie state. Allowed arcs stay "inbound" and never use it. */
+  state: ZombieState;
+  /** Fraction of the flight [0,1) where this zombie auto-detonates. Chosen at launch. */
+  detonateAt: number;
+  /** Milliseconds since the explosion began. 0 while inbound. */
+  explosionMs: number;
 }
 
 /** A missile in flight from the house toward a fixed target point (canvas pixels). */
@@ -40,16 +48,20 @@ export interface Missile {
   elapsed: number;
   /** Total flight time in milliseconds. */
   duration: number;
-  /** Zombie an auto-defense missile was aimed at, so it is not targeted twice. */
+  /** Zombie an auto-defense missile was aimed at, so it is not targeted twice. Absent for user fire. */
   targetId?: string;
 }
 export interface BoardState {
   active: FlyingObject[];
   missiles: Missile[];
-  /** Zombies removed by a missile. */
-  downed: number;
-  /** Zombies that reached the house. Cosmetic. */
-  breached: number;
+  /** Game score: zombies the user shot before they auto-detonated. Never a Pi-hole statistic. */
+  score: number;
+  /** Zombies shot by any missile, user or auto-defense. */
+  shot: number;
+  /** Zombies that auto-detonated in the perimeter band. */
+  detonated: number;
+  /** Random source in [0,1). Injectable so tests are deterministic. */
+  rand: () => number;
   /** Milliseconds since auto-defense last fired. */
   autoElapsedMs: number;
   queue: BoardEvent[];
