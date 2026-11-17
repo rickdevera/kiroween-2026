@@ -5,13 +5,22 @@
  */
 /**
  * Event shape the board accepts. Declared here so the client does not import from src/server.
- * It carries no domain string: the board only needs status and a resolved origin.
+ * The optional fields come from the backend stream (its own origin, never an external service).
+ * The browser only displays them and picks a face from the domain; it makes no network call with them.
  */
 export interface BoardEvent {
   id: string;
   status: "blocked" | "allowed";
   /** Resolved origin (lat in [-90,90], lon in [-180,180]). */
   origin: { lat: number; lon: number };
+  /** Normalized (registrable) domain, as produced by the backend normalizer. */
+  domain?: string;
+  /** Client device name or address. */
+  client?: string;
+  /** Owning company, when the origin mapper knows it. */
+  company?: string;
+  /** Country code, or "Unknown" for the fallback origin. */
+  country?: string;
 }
 
 export interface LatLon {
@@ -26,6 +35,8 @@ export interface FlyingObject {
   id: string;
   status: "blocked" | "allowed";
   origin: LatLon;
+  /** Normalized domain of the query, when the event carried one. Used only to pick a face. */
+  domain?: string;
   /** Milliseconds elapsed along the flight path. Frozen once a zombie is shot or detonated. */
   elapsed: number;
   /** Total flight time in milliseconds. */

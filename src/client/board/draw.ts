@@ -8,6 +8,8 @@ import type { Topology, GeometryCollection } from "topojson-specification";
 import { zombiePosition } from "./defense.js";
 import { EXPLOSION_DURATION_MS } from "./defenseConfig.js";
 import { arcPoint, project, HOUSE_LOCATION } from "./projection.js";
+import type { FaceImage } from "../faces/faces.js";
+import type { Point } from "./projection.js";
 import type { FlyingObject, Missile } from "./types.js";
 
 type Ring = number[][];
@@ -17,6 +19,13 @@ type Ring = number[][];
  */
 export const ALLOWED_ARC_STYLE = { color: "rgba(236,242,248,", alpha: 0.2, width: 0.75 } as const;
 export const ZOMBIE_TRAIL_STYLE = { color: "rgba(126,255,87,", alpha: 0.75, width: 2.5 } as const;
+/**
+ * Phosphor text and marker color. Pale white (ALLOWED_ARC_STYLE) is kept for allowed traffic only,
+ * so the board's own marks use this green instead.
+ */
+export const PHOSPHOR = "#9dffb4";
+/** Height in pixels a face image is drawn at. The hitbox does not read this. */
+export const FACE_HEIGHT_PX = 30;
 const rgba = (st: { color: string; alpha: number }): string => st.color + st.alpha + ")";
 
 /** Extract polygon rings (lon/lat) from a land TopoJSON topology. */
@@ -78,8 +87,8 @@ export function drawHouse(ctx: CanvasRenderingContext2D, w: number, h: number): 
   const p = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
   ctx.save();
   ctx.translate(p.x, p.y);
-  ctx.fillStyle = "#e8ffd0";
-  ctx.strokeStyle = "#7dffb0";
+  ctx.fillStyle = PHOSPHOR;
+  ctx.strokeStyle = "#4dff88";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(-9, 0);
@@ -106,7 +115,7 @@ export function drawZombie(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#d9f7a0";
   ctx.beginPath();
   ctx.arc(-r * 0.4, -r * 0.2, r * 0.25, 0, Math.PI * 2);
   ctx.arc(r * 0.4, -r * 0.2, r * 0.16, 0, Math.PI * 2);
@@ -127,6 +136,35 @@ export function drawZombie(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.restore();
 }
 
+/** Draw a face image centered on (x, y), keeping its aspect ratio. */
+export function drawFace(
+  ctx: CanvasRenderingContext2D,
+  img: FaceImage,
+  x: number,
+  y: number,
+): void {
+  const aspect = img.height > 0 ? img.width / img.height : 1;
+  const h = FACE_HEIGHT_PX;
+  ctx.drawImage(img, x - (h * aspect) / 2, y - h / 2, h * aspect, h);
+}
+/** Keyboard crosshair. Drawn only while the board has focus. */
+export function drawCrosshair(ctx: CanvasRenderingContext2D, p: Point): void {
+  ctx.save();
+  ctx.strokeStyle = PHOSPHOR;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+  ctx.moveTo(p.x - 20, p.y);
+  ctx.lineTo(p.x - 6, p.y);
+  ctx.moveTo(p.x + 6, p.y);
+  ctx.lineTo(p.x + 20, p.y);
+  ctx.moveTo(p.x, p.y - 20);
+  ctx.lineTo(p.x, p.y - 6);
+  ctx.moveTo(p.x, p.y + 6);
+  ctx.lineTo(p.x, p.y + 20);
+  ctx.stroke();
+  ctx.restore();
+}
 /**
  * Explosion at (x, y). progress runs 0 to 1. Normal motion: an expanding ring and burst that fade
  * out. Reduced motion: a fixed-size flash that only fades, with no growth.
@@ -175,6 +213,7 @@ export function drawObject(
   w: number,
   h: number,
   reducedMotion = false,
+  face?: FaceImage,
 ): void {
   const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
   const origin = project(o.origin.lat, o.origin.lon, w, h);
@@ -196,7 +235,9 @@ export function drawObject(
       else ctx.lineTo(p.x, p.y);
     }
     ctx.stroke();
-    drawZombie(ctx, head.x, head.y, 7);
+    // Default face (the drawn cartoon head) when there is no loaded image for this domain.
+    if (face) drawFace(ctx, face, head.x, head.y);
+    else drawZombie(ctx, head.x, head.y, 7);
   } else {
     ctx.strokeStyle = rgba(ALLOWED_ARC_STYLE);
     ctx.lineWidth = ALLOWED_ARC_STYLE.width;
@@ -224,7 +265,7 @@ export function drawHorde(
   drawZombie(ctx, x - 8, y + 4, 8);
   drawZombie(ctx, x + 8, y + 4, 8);
   drawZombie(ctx, x, y - 6, 9);
-  ctx.fillStyle = "#e8ffd0";
+  ctx.fillStyle = PHOSPHOR;
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
   ctx.fillText("HORDE x" + count, x, y + 28);
@@ -238,7 +279,7 @@ export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
   const tx = m.x0 + (m.x1 - m.x0) * Math.max(0, t - 0.12);
   const ty = m.y0 + (m.y1 - m.y0) * Math.max(0, t - 0.12);
   ctx.save();
-  ctx.strokeStyle = "#e8ffd0";
+  ctx.strokeStyle = PHOSPHOR;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(tx, ty);
@@ -247,12 +288,14 @@ export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
   ctx.restore();
 }
 
-/** Plain-text status readout in the top-left corner. Styling is Phase 5. */
+/** Status readout in the top-left corner, on a dark backing so it stays legible over the map. */
 export function drawHud(ctx: CanvasRenderingContext2D, lines: string[]): void {
   ctx.save();
-  ctx.fillStyle = "#e8ffd0";
+  ctx.fillStyle = "rgba(2,8,5,0.75)";
+  ctx.fillRect(12, 12, 360, 16 + lines.length * 18);
+  ctx.fillStyle = PHOSPHOR;
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "left";
-  lines.forEach((line, i) => ctx.fillText(line, 12, 22 + i * 18));
+  lines.forEach((line, i) => ctx.fillText(line, 20, 32 + i * 18));
   ctx.restore();
 }

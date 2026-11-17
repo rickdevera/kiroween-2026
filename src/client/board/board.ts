@@ -5,8 +5,13 @@
  */
 import topoUrl from "../../../data/world-land-110m.json?url";
 import type { Topology } from "topojson-specification";
-import { fireMissile, stepDefense } from "./defense.js";
+import type { FaceCache } from "../faces/faces.js";
+import { fireMissile, findHit, stepDefense, zombiePosition } from "./defense.js";
+import { isFireKey, moveCursor } from "./keyboard.js";
+import { resolveReducedMotion } from "../settings/prefs.js";
+import type { Point } from "./projection.js";
 import {
+  drawCrosshair,
   drawHorde,
   drawHouse,
   drawHud,
@@ -24,6 +29,10 @@ export interface Board {
   pushEvent: (ev: BoardEvent) => void;
   /** Turn auto-defense on or off. Default on. Auto-detonation and manual fire work either way. */
   setAutoDefense: (on: boolean) => void;
+  /** Force reduced motion on or off. undefined goes back to the operating system preference. */
+  setReducedMotion: (on: boolean | undefined) => void;
+  /** Called with a zombie's event id when the user fires at or selects it (R7.3). */
+  setOnSelect: (cb: ((id: string) => void) | undefined) => void;
   stop: () => void;
 }
 
@@ -31,6 +40,7 @@ export interface Board {
 export async function createBoard(
   canvas: HTMLCanvasElement,
   config: BoardConfig = DEFAULT_CONFIG,
+  faces?: FaceCache,
 ): Promise<Board> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D not available");
@@ -42,7 +52,11 @@ export async function createBoard(
   const status = createStatus();
   let auto = true;
   let syncedScore = 0;
-  // Existing reduced-motion signal: the browser preference. Read live so a change applies at once.
+  let reducedChoice: boolean | undefined;
+  let onSelect: ((id: string) => void) | undefined;
+  let cursor: Point = { x: canvas.width / 2, y: canvas.height / 2 };
+  let focused = false;
+  // OS reduced-motion preference. Read live so a change applies at once. A page choice overrides it.
   const motionQuery =
     typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -62,30 +76,66 @@ export async function createBoard(
     syncedScore = state.score;
     ctx.drawImage(basemap, 0, 0);
     for (const o of state.active)
-      drawObject(ctx, o, canvas.width, canvas.height, motionQuery?.matches ?? false);
+      drawObject(
+        ctx,
+        o,
+        canvas.width,
+        canvas.height,
+        resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false),
+        faces?.imageFor(o.domain),
+      );
     drawHouse(ctx, canvas.width, canvas.height);
     drawHorde(ctx, state.horde, canvas.width, canvas.height);
     for (const m of state.missiles) drawMissile(ctx, m);
+    if (focused) drawCrosshair(ctx, cursor);
     drawHud(ctx, statusLines(snapshot(status, Date.now()), auto));
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
 
   // Click or tap fires a missile at that point. Client-side only; no network call.
+  /** Fire at a canvas point, and report the inbound zombie under it, if any. */
+  const fireAt = (target: Point): void => {
+    fireMissile(state, target, canvas.width, canvas.height);
+    const inbound = state.active.filter((o) => o.status === "blocked" && o.state === "inbound");
+    const i = findHit(
+      target,
+      inbound.map((z) => zombiePosition(z, canvas.width, canvas.height)),
+    );
+    const hit = i >= 0 ? inbound[i] : undefined;
+    if (hit) onSelect?.(hit.id);
+  };
   const onPointerDown = (e: PointerEvent): void => {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    fireMissile(
-      state,
-      {
-        x: ((e.clientX - rect.left) * canvas.width) / rect.width,
-        y: ((e.clientY - rect.top) * canvas.height) / rect.height,
-      },
-      canvas.width,
-      canvas.height,
-    );
+    const target = {
+      x: ((e.clientX - rect.left) * canvas.width) / rect.width,
+      y: ((e.clientY - rect.top) * canvas.height) / rect.height,
+    };
+    cursor = target;
+    fireAt(target);
+  };
+  // Keyboard-only play (R8.2): arrows move the crosshair, Space or Enter fires.
+  const onKeyDown = (e: KeyboardEvent): void => {
+    const moved = moveCursor(cursor, e.key, canvas.width, canvas.height);
+    if (moved) {
+      cursor = moved;
+      e.preventDefault();
+    } else if (isFireKey(e.key)) {
+      e.preventDefault();
+      fireAt(cursor);
+    }
+  };
+  const onFocus = (): void => {
+    focused = true;
+  };
+  const onBlur = (): void => {
+    focused = false;
   };
   canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("keydown", onKeyDown);
+  canvas.addEventListener("focus", onFocus);
+  canvas.addEventListener("blur", onBlur);
   return {
     pushEvent: (ev) => {
       recordEvent(status, Date.now(), ev.status);
@@ -94,9 +144,18 @@ export async function createBoard(
     setAutoDefense: (on) => {
       auto = on;
     },
+    setReducedMotion: (on) => {
+      reducedChoice = on;
+    },
+    setOnSelect: (cb) => {
+      onSelect = cb;
+    },
     stop: () => {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("keydown", onKeyDown);
+      canvas.removeEventListener("focus", onFocus);
+      canvas.removeEventListener("blur", onBlur);
     },
   };
 }

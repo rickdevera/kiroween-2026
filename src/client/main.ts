@@ -5,20 +5,50 @@
  */
 import { createBoard } from "./board/board.js";
 import { startHarness } from "./board/harness.js";
+import type { BoardEvent } from "./board/types.js";
+import { createBrowserFaceCache } from "./faces/faceAssets.js";
+import { createInsights, recordInsight } from "./insights/insights.js";
+import { createInsightPanel } from "./insights/panel.js";
 
 const canvas = document.getElementById("board");
-if (canvas instanceof HTMLCanvasElement) {
+const panelRoot = document.getElementById("insights");
+if (canvas instanceof HTMLCanvasElement && panelRoot) {
   canvas.width = 1280;
   canvas.height = 640;
-  createBoard(canvas)
+  const store = createInsights();
+  const panel = createInsightPanel(panelRoot, store);
+  setInterval(panel.refresh, 1000);
+  createBrowserFaceCache()
+    .then((faces) => createBoard(canvas, undefined, faces))
     .then((board) => {
+      board.setOnSelect((id) => panel.showId(id));
+      const feed = (ev: BoardEvent): void => {
+        recordInsight(store, ev);
+        board.pushEvent(ev);
+      };
       const toggle = document.getElementById("auto-defense");
       if (toggle instanceof HTMLInputElement) {
         toggle.checked = true;
         toggle.addEventListener("change", () => board.setAutoDefense(toggle.checked));
       }
+      const contrast = document.getElementById("high-contrast");
+      if (contrast instanceof HTMLInputElement) {
+        contrast.addEventListener("change", () =>
+          document.body.classList.toggle("hc", contrast.checked),
+        );
+      }
+      const motion = document.getElementById("reduced-motion");
+      if (motion instanceof HTMLInputElement) {
+        // Starts from the OS preference. Once the user touches the box, their choice wins.
+        motion.checked = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        motion.addEventListener("change", () => {
+          board.setReducedMotion(motion.checked);
+          document.body.classList.toggle("calm", motion.checked);
+        });
+        document.body.classList.toggle("calm", motion.checked);
+      }
       // Dev-only synthetic feed. Backend stream wiring is a later phase.
-      if (import.meta.env.DEV) startHarness(board);
+      if (import.meta.env.DEV) startHarness({ pushEvent: feed });
     })
     .catch((err: unknown) => console.error("board failed to start", err));
 }

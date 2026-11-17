@@ -1,0 +1,44 @@
+{
+  "faces": [
+    {
+      "id": "face-01",
+      "file": "zombie-faces_01.png"
+    },
+    {
+      "id": "face-02",
+      "file": "zombie-faces_02.png"
+    },
+    {
+      "id": "face-03",
+      "file": "zombie-faces_03.png"
+    },
+    {
+      "id": "face-04",
+      "file": "zombie-faces_04.png"
+    },
+    {
+      "id": "face-05",
+      "file": "zombie-faces_05.png"
+    },
+    {
+      "id": "face-07",
+      "file": "zombie-faces_07.png"
+    },
+    {
+      "id": "face-08",
+      "file": "zombie-faces_08.png"
+    },
+    {
+      "id": "face-09",
+      "file": "zombie-faces_09.png"
+    },
+    {
+      "id": "face-10",
+      "file": "zombie-faces_10.png"
+    },
+    {
+      "id": "face-11",
+      "file": "zombie-faces_11.png"
+    }
+  ]
+}

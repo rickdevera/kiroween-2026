@@ -42,7 +42,7 @@ function pickDetonation(rand: () => number): number {
   return Math.min(PERIMETER_BAND_MAX, Math.max(PERIMETER_BAND_MIN, t));
 }
 function spawn(ev: BoardEvent, cfg: BoardConfig, rand: () => number): FlyingObject {
-  return {
+  const o: FlyingObject = {
     id: ev.id,
     status: ev.status,
     origin: ev.origin,
@@ -52,6 +52,8 @@ function spawn(ev: BoardEvent, cfg: BoardConfig, rand: () => number): FlyingObje
     detonateAt: ev.status === "blocked" ? pickDetonation(rand) : 1,
     explosionMs: 0,
   };
+  if (ev.domain !== undefined) o.domain = ev.domain;
+  return o;
 }
 
 function fill(state: BoardState, cfg: BoardConfig): void {
