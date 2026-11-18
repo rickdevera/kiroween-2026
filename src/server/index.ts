@@ -11,8 +11,10 @@
  * stdout. The event stream (SSE) and HTTP server are Phase 2+ work.
  */
 
-import { PiholeQueryClient } from "./pihole/client.js";
+import { PiholeQueryClient, isSeatsExceeded, SEATS_EXCEEDED_HINT } from "./pihole/client.js";
+import { registerShutdown } from "./pihole/shutdown.js";
 import { DemoSource } from "./demo/source.js";
+import { CaptureWriter, DEFAULT_CAPTURE_PATH, MinuteSummary } from "./capture/capture.js";
 
 const PIHOLE_URL = process.env["PIHOLE_URL"] ?? "";
 const PIHOLE_PASSWORD = process.env["PIHOLE_PASSWORD"] ?? "";
@@ -31,24 +33,47 @@ if (DEMO_MODE || !PIHOLE_URL) {
     password: PIHOLE_PASSWORD,
   });
 
+  registerShutdown(client, process, (code) => process.exit(code));
   const authResult = await client.checkAuth();
   if (!authResult.ok) {
     console.error("[server] Pi-hole auth failed:", authResult.error.message);
+    if (isSeatsExceeded(authResult.error)) console.error("[server]", SEATS_EXCEEDED_HINT);
     process.exit(1);
   }
 
   console.warn("[server] Pi-hole auth OK. Starting poll loop.");
+  // Capture mode is live-only. Demo mode never reaches this branch.
+  const capture =
+    process.env["CAPTURE_MODE"] === "true" ? new CaptureWriter(DEFAULT_CAPTURE_PATH) : undefined;
+  if (capture) console.warn(`[server] Capture mode on: ${DEFAULT_CAPTURE_PATH}`);
+  const summary = capture ? new MinuteSummary(Date.now()) : undefined;
+  let seatsHintShown = false;
   let cursor = Date.now() - 60_000; // start from 1 minute ago
 
   setInterval(async () => {
-    const result = await client.pollSince(cursor);
+    const result = await client.pollRawSince(cursor);
     if (!result.ok) {
       console.error("[server] Poll error:", result.error.message);
+      if (isSeatsExceeded(result.error) && !seatsHintShown) {
+        console.error("[server]", SEATS_EXCEEDED_HINT);
+        seatsHintShown = true;
+      }
       return;
     }
-    for (const event of result.value) {
-      console.warn("[live]", JSON.stringify(event));
+    try {
+      if (capture) summary?.add(capture.append(result.value));
+    } catch (err) {
+      console.error("[server] Capture write failed:", err instanceof Error ? err.message : err);
+    }
+    for (const { event } of result.value) {
+      // With capture on, the per-minute summary replaces the per-event lines.
+      if (!capture) console.warn("[live]", JSON.stringify(event));
       cursor = Math.max(cursor, event.time + 1);
+    }
+    seatsHintShown = false;
+    if (capture) {
+      const line = summary?.tick(Date.now(), capture.total);
+      if (line) console.warn(line);
     }
   }, 5_000);
 }

@@ -21,12 +21,13 @@ import type { PiholeError } from "../../../src/server/types.js";
 // ---------------------------------------------------------------------------
 
 const mockAuthCheck = vi.fn();
+const mockAuthLogin = vi.fn();
 const mockQueriesList = vi.fn();
 
 vi.mock("pihole-js", () => {
   return {
     default: vi.fn(() => ({
-      auth: { check: mockAuthCheck },
+      auth: { check: mockAuthCheck, login: mockAuthLogin },
       queries: { list: mockQueriesList },
     })),
   };
@@ -84,30 +85,29 @@ describe("PiholeQueryClient", () => {
   // --- checkAuth ---
 
   describe("checkAuth", () => {
-    it("returns ok:true when Pi-hole accepts credentials", async () => {
-      mockAuthCheck.mockResolvedValueOnce(undefined);
-
-      const result = await client.checkAuth();
-
-      expect(result.ok).toBe(true);
+    beforeEach(() => {
+      // On a password-protected Pi-hole the unauthenticated check always returns 401.
+      mockAuthCheck.mockRejectedValue(new Error("401 Unauthorized"));
     });
-
-    it("returns ok:false with auth_failed when Pi-hole rejects credentials", async () => {
-      mockAuthCheck.mockRejectedValueOnce(new Error("401 Unauthorized"));
-
+    it("returns ok:true through a session-authenticated request, without a second login", async () => {
+      mockQueriesList.mockResolvedValueOnce(makeQueriesResponse([]));
       const result = await client.checkAuth();
-
+      expect(result.ok).toBe(true);
+      expect(mockQueriesList).toHaveBeenCalledTimes(1);
+      expect(mockAuthLogin).not.toHaveBeenCalled();
+      expect(mockAuthCheck).not.toHaveBeenCalled();
+    });
+    it("returns ok:false with auth_failed when the password is wrong", async () => {
+      mockQueriesList.mockRejectedValueOnce(new Error("Password incorrect"));
+      const result = await client.checkAuth();
       expect(result.ok).toBe(false);
       if (!result.ok) {
         expect(result.error.kind).toBe("auth_failed");
       }
     });
-
     it("returns ok:false with unreachable when host is not reachable", async () => {
-      mockAuthCheck.mockRejectedValueOnce(new Error("fetch failed ECONNREFUSED"));
-
+      mockQueriesList.mockRejectedValueOnce(new Error("fetch failed ECONNREFUSED"));
       const result = await client.checkAuth();
-
       expect(result.ok).toBe(false);
       if (!result.ok) {
         expect(result.error.kind).toBe("unreachable");
@@ -185,9 +185,7 @@ describe("PiholeQueryClient", () => {
 
     it("falls back to IP when client name is null", async () => {
       mockQueriesList.mockResolvedValueOnce(
-        makeQueriesResponse([
-          makeQueryEntry({ client: { ip: "10.0.0.5", name: null } }),
-        ]),
+        makeQueriesResponse([makeQueryEntry({ client: { ip: "10.0.0.5", name: null } })]),
       );
       const result = await client.pollSince(0);
       expect(result.ok).toBe(true);

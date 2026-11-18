@@ -50,9 +50,9 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [x] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.6, R4.7)
 
 ## Phase 5b: Real-data tuning
-- [ ] Capture mode: log live Pi-hole queries to a local, gitignored file under `data/capture/` (QueryEvent shape, keeps Pi-hole status, no duplicates, survives restarts)
+- [x] Capture mode: log live Pi-hole queries to a local, gitignored file under `data/capture/` (QueryEvent shape, keeps Pi-hole status, no duplicates, survives restarts)
 - [ ] Run the capture for 24 hours on a normal weekday
-- [ ] Summary script: blocked/allowed ratio overall and per hour, status breakdown, peak rates and bursts, distinct blocked domains, top domains and clients, origin-mapper coverage
+- [x] Summary script: blocked/allowed ratio overall and per hour, status breakdown, peak rates and bursts, distinct blocked domains, top domains and clients, origin-mapper coverage
 - [ ] Set DEFCON thresholds from the real block-rate range (R6.1)
 - [ ] Set the on-screen cap and sampling rate for zombies and allowed arcs (R4.4)
 - [ ] Extend the origin dataset for common unmapped tracker domains (R3.1)
