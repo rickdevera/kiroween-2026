@@ -22,7 +22,7 @@ Recorded demo data -----^                                  ^
 6. **Board renderer** - world map, house marker, arcs, zombies, missiles, explosions.
 7. **Game loop** - zombie lifecycle, firing, hit detection, tally.
 8. **Status engine** - rolling window, DEFCON, totals.
-9. **Insight panel** - side drawer overlaying the full-screen map (top domains, companies, clients, plain-language summary, selected zombie details). Opened from the compact HUD or a key.
+9. **Insight panel** - side drawer overlaying the full-screen map (top domains, companies, clients, plain-language summary, selected list item details). Opened and closed by a button or a key; never by clicking a zombie.
 10. **Settings** - Pi-hole URL/password, auto-detonation (on by default), motion, sound.
 11. **Compact HUD** - small corner overlay showing DEFCON and Pi-hole totals, always visible.
 
@@ -115,3 +115,4 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, dem
 - Config constants: perimeter band, explosion duration, flight time.
 - Allowed arcs are thin, dim and pale white. Zombies are green and bright. Color is never the only cue: thickness and brightness also differ.
 - Reduced motion: explosions become a simple fade.
+- Crosshair: drawn on the canvas at the pointer position (or the keyboard-controlled position); it replaces the default cursor over the map only. Lock-on uses the same fixed hitbox as hit detection, so the crosshair and the shot always agree. Lock-on differs by shape and brightness, not color alone, and is static under reduced motion.

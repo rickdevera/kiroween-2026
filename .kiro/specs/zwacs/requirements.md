@@ -68,6 +68,8 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 3. THE SYSTEM SHALL destroy every zombie before it reaches the house. WHEN a zombie reaches the perimeter, THE SYSTEM SHALL detonate it.
 4. THE SYSTEM SHALL, by default, detonate each zombie at a random point along its flight path within the perimeter band, to show blocking in real time.
 5. THE SYSTEM SHALL keep a game score equal to the number of zombies the user shot before they auto-detonated. The game score SHALL NOT change any Pi-hole statistic.
+6. THE SYSTEM SHALL show a crosshair that follows the pointer over the map, in place of the default cursor. WHEN the crosshair is over a zombie's hitbox, THE SYSTEM SHALL show a lock-on state. THE SYSTEM SHALL show the normal cursor over the HUD and the drawer.
+7. WHERE the user plays by keyboard, THE SYSTEM SHALL move the same crosshair with the arrow keys and fire with a key (R8.2). Lock-on SHALL NOT rely on color alone or on animation under reduced motion.
 
 ### R6. DEFCON and stats
 1. THE SYSTEM SHALL compute a DEFCON level from the block rate over a rolling window.
@@ -80,8 +82,8 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 
 1. THE SYSTEM SHALL show top blocked domains, top tracker companies, and top client devices.
 2. THE SYSTEM SHALL show a plain-language summary (e.g. "Your TV sent the most zombies today").
-3. WHEN the user selects a zombie or list item, THE SYSTEM SHALL show its domain, company, origin, and client.
-4. THE SYSTEM SHALL show the insight panel as a side drawer that overlays the map, opened by clicking the compact HUD or pressing a key. Selecting a zombie SHALL open its details in the drawer.
+3. WHEN the user selects a list item in the drawer, THE SYSTEM SHALL show its domain, company, origin, and client.
+4. THE SYSTEM SHALL show the insight panel as a side drawer that overlays the map, opened and closed by a dedicated button or a key. Clicking or tapping a zombie SHALL NOT open the drawer; it fires a missile (R5.1).
 
 ### R8. Accessibility and controls
 1. THE SYSTEM SHALL be fully playable with a single pointer/click input.

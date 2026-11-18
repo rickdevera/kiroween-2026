@@ -50,6 +50,7 @@ Both manual (click to fire) and auto-defense (toggle, default off) as per Decisi
 | `PIHOLE_PASSWORD` | Pi-hole app password |
 | `DEMO_MODE` | Set to `true` to force demo source regardless of Pi-hole config |
 | `PORT` | Backend HTTP port (default 3000) |
+| `REPLAY_FILE` | Path to a local capture file to replay. No default. Nothing is picked automatically |
 
 ## No external lookups in the mapper
 

@@ -60,7 +60,8 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [ ] Build a sanitized realistic demo dataset (blocked tracker domains and timing only, no client names or personal allowed domains); done before the Phase 6 deploy (R2)
 
 ## Phase 5d: Layout rework
-- [ ] Full-screen map; compact corner HUD (small text) always showing DEFCON and totals; insight panel becomes a right-side drawer that overlays the map, opened by clicking the HUD or a key, closed with Esc; selecting a zombie opens its details in the drawer; no animation under reduced motion (R4.1, R6.4, R7.4, R8.5)
+- [x] Full-screen map; compact corner HUD (small text) always showing DEFCON and totals; insight panel becomes a right-side drawer that overlays the map, opened and closed by a button or a key (Esc closes); clicking a zombie only fires a missile and does not open the drawer; no animation under reduced motion (R4.1, R6.4, R7.4, R8.5)
+- [x] Crosshair: follows the pointer over the map, lock-on over a zombie hitbox, keyboard-movable and fireable, normal cursor over HUD and drawer (R5.6, R5.7, R8.2)
 
 ## Phase 6: Ship
 - [ ] Deploy public demo (demo mode) (R2.3, R10.2)

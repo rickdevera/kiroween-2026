@@ -106,3 +106,7 @@ export function statusLines(snap: StatusSnapshot, autoDefense: boolean): string[
     "Auto-defense " + (autoDefense ? "ON" : "OFF"),
   ];
 }
+/** Lines the canvas still draws. DEFCON and totals live in the corner HUD (R6.4). */
+export function boardLines(snap: StatusSnapshot, autoDefense: boolean): string[] {
+  return statusLines(snap, autoDefense).slice(2);
+}

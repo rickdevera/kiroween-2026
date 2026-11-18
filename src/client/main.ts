@@ -9,19 +9,78 @@ import type { BoardEvent } from "./board/types.js";
 import { createBrowserFaceCache } from "./faces/faceAssets.js";
 import { createInsights, recordInsight } from "./insights/insights.js";
 import { createInsightPanel } from "./insights/panel.js";
+import { coverFit } from "./board/fit.js";
+import { drawerMotion, isDrawerToggleKey, nextDrawer } from "./insights/drawer.js";
+import type { DrawerAction, DrawerState } from "./insights/drawer.js";
+import { hudLabel, hudText } from "./status/hud.js";
 
 const canvas = document.getElementById("board");
 const panelRoot = document.getElementById("insights");
 if (canvas instanceof HTMLCanvasElement && panelRoot) {
-  canvas.width = 1280;
-  canvas.height = 640;
+  // Full-screen map (R4.1): a 2:1 box that covers the viewport, centered. Shapes stay true and
+  // pointer mapping stays one scale. The backing store matches the box, so the basemap is
+  // redrawn once per size change by the board loop.
+  const fitCanvas = (): void => {
+    const fit = coverFit(window.innerWidth, window.innerHeight);
+    canvas.style.width = fit.width + "px";
+    canvas.style.height = fit.height + "px";
+    canvas.style.left = fit.left + "px";
+    canvas.style.top = fit.top + "px";
+    const w = Math.max(640, Math.round(fit.width));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== w / 2) canvas.height = w / 2;
+  };
+  fitCanvas();
+  window.addEventListener("resize", fitCanvas);
   const store = createInsights();
   const panel = createInsightPanel(panelRoot, store);
   setInterval(panel.refresh, 1000);
+  const drawer = document.getElementById("drawer");
+  const hud = document.getElementById("hud");
+  const closeBtn = document.getElementById("drawer-close");
+  let drawerState: DrawerState = { open: false };
+  let returnFocus: HTMLElement | undefined;
+  const applyDrawer = (action: DrawerAction): void => {
+    if (!drawer) return;
+    const next = nextDrawer(drawerState, action);
+    if (next.open === drawerState.open) return;
+    drawerState = next;
+    drawer.classList.toggle("open", next.open);
+    hud?.setAttribute("aria-expanded", String(next.open));
+    if (next.open) {
+      const active = document.activeElement;
+      returnFocus = active instanceof HTMLElement && active !== document.body ? active : undefined;
+      drawer.focus();
+    } else {
+      (returnFocus && returnFocus.isConnected ? returnFocus : canvas).focus();
+      returnFocus = undefined;
+    }
+  };
+  hud?.addEventListener("click", () => applyDrawer("hud"));
+  closeBtn?.addEventListener("click", () => applyDrawer("close"));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (drawerState.open) {
+        e.preventDefault();
+        applyDrawer("escape");
+      }
+    } else if (isDrawerToggleKey(e.key, { ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey })) {
+      e.preventDefault();
+      applyDrawer("toggle");
+    }
+  });
   createBrowserFaceCache()
     .then((faces) => createBoard(canvas, undefined, faces))
     .then((board) => {
-      board.setOnSelect((id) => panel.showId(id));
+      if (hud) {
+        const paint = (): void => {
+          const snap = board.getStatus();
+          hud.textContent = hudText(snap);
+          hud.setAttribute("aria-label", hudLabel(snap));
+        };
+        paint();
+        setInterval(paint, 500);
+      }
       const feed = (ev: BoardEvent): void => {
         recordInsight(store, ev);
         board.pushEvent(ev);
@@ -46,11 +105,15 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
       if (motion instanceof HTMLInputElement) {
         // Starts from the OS preference. Once the user touches the box, their choice wins.
         motion.checked = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // The calm class turns off the drawer slide; drawerMotion decides (R8.5).
+        const applyMotion = (): void => {
+          document.body.classList.toggle("calm", drawerMotion(motion.checked) === "none");
+        };
         motion.addEventListener("change", () => {
           board.setReducedMotion(motion.checked);
-          document.body.classList.toggle("calm", motion.checked);
+          applyMotion();
         });
-        document.body.classList.toggle("calm", motion.checked);
+        applyMotion();
       }
       // Dev-only synthetic feed. Backend stream wiring is a later phase.
       if (import.meta.env.DEV) startHarness({ pushEvent: feed });

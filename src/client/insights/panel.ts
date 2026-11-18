@@ -3,14 +3,7 @@
  * This file is part of kiroween-2026, a proprietary software product.
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
-import {
-  detailLines,
-  detailsForId,
-  detailsForItem,
-  summaryLines,
-  topN,
-  UNIDENTIFIED,
-} from "./insights.js";
+import { detailLines, detailsForItem, summaryLines, topN, UNIDENTIFIED } from "./insights.js";
 import type { InsightKind, InsightRecord, InsightStore } from "./insights.js";
 
 const SECTIONS: {
@@ -26,8 +19,6 @@ const SECTIONS: {
 export interface InsightPanel {
   /** Redraw lists and summary if they changed. Safe to call every second. */
   refresh: () => void;
-  /** Show the details of a zombie by event id. Returns false when no record exists for it. */
-  showId: (id: string) => boolean;
 }
 
 /**
@@ -55,7 +46,7 @@ export function createInsightPanel(root: HTMLElement, store: InsightStore): Insi
     detail.append(h);
     if (!r) {
       const p = doc.createElement("p");
-      p.textContent = "Select a zombie or a list item to see where it came from.";
+      p.textContent = "Select a list item to see where it came from.";
       detail.append(p);
       return;
     }
@@ -107,10 +98,5 @@ export function createInsightPanel(root: HTMLElement, store: InsightStore): Insi
 
   return {
     refresh,
-    showId: (id) => {
-      const r = detailsForId(store, id);
-      showDetail(r);
-      return r !== undefined;
-    },
   };
 }

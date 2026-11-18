@@ -6,8 +6,9 @@
 import topoUrl from "../../../data/world-land-110m.json?url";
 import type { Topology } from "topojson-specification";
 import type { FaceCache } from "../faces/faces.js";
-import { fireMissile, findHit, stepDefense, zombiePosition } from "./defense.js";
-import { isFireKey, moveCursor } from "./keyboard.js";
+import { fireMissile, stepDefense, zombiePosition } from "./defense.js";
+import { isFireKey } from "./keyboard.js";
+import { cursorAfterKey, crosshairSource, lockOn } from "./crosshair.js";
 import { resolveHighContrast, resolveReducedMotion } from "../settings/prefs.js";
 import type { Point } from "./projection.js";
 import {
@@ -21,7 +22,9 @@ import {
   renderBasemap,
 } from "./draw.js";
 import { createState, DEFAULT_CONFIG, enqueue, step } from "./queue.js";
-import { createStatus, recordEvent, recordScore, snapshot, statusLines } from "../status/status.js";
+import { boardLines, createStatus, recordEvent, recordScore, snapshot } from "../status/status.js";
+import type { StatusSnapshot } from "../status/status.js";
+import { toCanvasPoint } from "./fit.js";
 import type { BoardConfig, BoardEvent } from "./types.js";
 
 export interface Board {
@@ -33,8 +36,8 @@ export interface Board {
   setReducedMotion: (on: boolean | undefined) => void;
   /** Force high contrast on or off. undefined goes back to the operating system preference. */
   setHighContrast: (on: boolean | undefined) => void;
-  /** Called with a zombie's event id when the user fires at or selects it (R7.3). */
-  setOnSelect: (cb: ((id: string) => void) | undefined) => void;
+  /** Current DEFCON and Pi-hole totals, for the corner HUD. */
+  getStatus: () => StatusSnapshot;
   stop: () => void;
 }
 
@@ -56,9 +59,10 @@ export async function createBoard(
   let syncedScore = 0;
   let reducedChoice: boolean | undefined;
   let contrastChoice: boolean | undefined;
-  let onSelect: ((id: string) => void) | undefined;
   let cursor: Point = { x: canvas.width / 2, y: canvas.height / 2 };
   let focused = false;
+  let pointerOverMap = false;
+  let pointerOverUi = false;
   // OS reduced-motion preference. Read live so a change applies at once. A page choice overrides it.
   const motionQuery =
     typeof window.matchMedia === "function"
@@ -96,37 +100,73 @@ export async function createBoard(
     drawHouse(ctx, canvas.width, canvas.height);
     drawHorde(ctx, state.horde, canvas.width, canvas.height, state.active.length);
     for (const m of state.missiles) drawMissile(ctx, m);
-    if (focused) drawCrosshair(ctx, cursor);
-    drawHud(ctx, statusLines(snapshot(status, Date.now()), auto), hc);
+    const reduced = resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false);
+    const source = crosshairSource({ pointerOverMap, pointerOverUi, canvasFocused: focused });
+    if (source !== "none") {
+      const locked = lockOn(
+        cursor,
+        state.active
+          .filter((o) => o.status === "blocked" && o.state === "inbound")
+          .map((z) => zombiePosition(z, canvas.width, canvas.height)),
+      );
+      drawCrosshair(ctx, cursor, locked, reduced, now);
+    }
+    // The map is cropped to cover the viewport, so the visible corner can be inside the canvas.
+    // Start below the DOM HUD button.
+    const box = canvas.getBoundingClientRect();
+    const vis =
+      box.width > 0 && box.height > 0
+        ? toCanvasPoint(0, 0, box, canvas.width, canvas.height)
+        : { x: 0, y: 0 };
+    drawHud(ctx, boardLines(snapshot(status, Date.now()), auto), hc, {
+      x: Math.max(0, vis.x),
+      y: Math.max(0, vis.y) + 32,
+    });
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
 
   // Click or tap fires a missile at that point. Client-side only; no network call.
-  /** Fire at a canvas point, and report the inbound zombie under it, if any. */
+  /** Fire at a canvas point. A shot only fires; it does not select or open anything (R7.3). */
   const fireAt = (target: Point): void => {
     fireMissile(state, target, canvas.width, canvas.height);
-    const inbound = state.active.filter((o) => o.status === "blocked" && o.state === "inbound");
-    const i = findHit(
-      target,
-      inbound.map((z) => zombiePosition(z, canvas.width, canvas.height)),
-    );
-    const hit = i >= 0 ? inbound[i] : undefined;
-    if (hit) onSelect?.(hit.id);
+  };
+  const pointToCanvas = (e: PointerEvent): Point | undefined => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return undefined;
+    return toCanvasPoint(e.clientX, e.clientY, rect, canvas.width, canvas.height);
   };
   const onPointerDown = (e: PointerEvent): void => {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const target = {
-      x: ((e.clientX - rect.left) * canvas.width) / rect.width,
-      y: ((e.clientY - rect.top) * canvas.height) / rect.height,
-    };
+    const target = pointToCanvas(e);
+    if (!target) return;
     cursor = target;
     fireAt(target);
   };
+  const onPointerMove = (e: PointerEvent): void => {
+    const p = pointToCanvas(e);
+    if (p) cursor = p;
+  };
+  // Which element the pointer is over decides who owns the crosshair. The HUD, drawer and
+  // controls sit above the canvas, so entering one of them means "over UI" (R5.6).
+  const onPointerOver = (e: PointerEvent): void => {
+    pointerOverMap = e.target === canvas;
+    pointerOverUi = !pointerOverMap && e.target instanceof Element && e.target !== document.body;
+  };
+  const onPointerOut = (e: PointerEvent): void => {
+    if (e.relatedTarget === null) {
+      pointerOverMap = false;
+      pointerOverUi = false;
+    }
+  };
   // Keyboard-only play (R8.2): arrows move the crosshair, Space or Enter fires.
   const onKeyDown = (e: KeyboardEvent): void => {
-    const moved = moveCursor(cursor, e.key, canvas.width, canvas.height);
+    const moved = cursorAfterKey(
+      { pointerOverMap, pointerOverUi, canvasFocused: focused },
+      cursor,
+      e.key,
+      canvas.width,
+      canvas.height,
+    );
     if (moved) {
       cursor = moved;
       e.preventDefault();
@@ -142,6 +182,9 @@ export async function createBoard(
     focused = false;
   };
   canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointermove", onPointerMove);
+  document.addEventListener("pointerover", onPointerOver);
+  document.addEventListener("pointerout", onPointerOut);
   canvas.addEventListener("keydown", onKeyDown);
   canvas.addEventListener("focus", onFocus);
   canvas.addEventListener("blur", onBlur);
@@ -159,12 +202,13 @@ export async function createBoard(
     setHighContrast: (on) => {
       contrastChoice = on;
     },
-    setOnSelect: (cb) => {
-      onSelect = cb;
-    },
+    getStatus: () => snapshot(status, Date.now()),
     stop: () => {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerover", onPointerOver);
+      document.removeEventListener("pointerout", onPointerOut);
       canvas.removeEventListener("keydown", onKeyDown);
       canvas.removeEventListener("focus", onFocus);
       canvas.removeEventListener("blur", onBlur);

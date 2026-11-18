@@ -9,6 +9,7 @@ import { zombiePosition } from "./defense.js";
 import { EXPLOSION_DURATION_MS } from "./defenseConfig.js";
 import { arcPoint, project, HOUSE_LOCATION } from "./projection.js";
 import { hordeSampleCount, hordeSlot } from "./horde.js";
+import { crosshairLook, lockPulse } from "./crosshair.js";
 import type { FaceImage } from "../faces/faces.js";
 import type { Point } from "./projection.js";
 import type { FlyingObject, Missile } from "./types.js";
@@ -166,22 +167,55 @@ export function drawFace(
   const h = FACE_HEIGHT_PX;
   ctx.drawImage(img, x - (h * aspect) / 2, y - h / 2, h * aspect, h);
 }
-/** Keyboard crosshair. Drawn only while the board has focus. */
-export function drawCrosshair(ctx: CanvasRenderingContext2D, p: Point): void {
+/**
+ * Crosshair (R5.6). Normal: a ring with four ticks. Locked on a zombie: corner brackets and a
+ * center dot, drawn brighter and heavier, so the change shows without color. Static under reduced
+ * motion; otherwise the brackets pulse slightly.
+ */
+export function drawCrosshair(
+  ctx: CanvasRenderingContext2D,
+  p: Point,
+  locked = false,
+  reducedMotion = false,
+  nowMs = 0,
+): void {
+  const look = crosshairLook(locked);
   ctx.save();
+  ctx.globalAlpha = look.alpha;
   ctx.strokeStyle = PHOSPHOR;
-  ctx.lineWidth = 2;
+  ctx.fillStyle = PHOSPHOR;
+  ctx.lineWidth = look.lineWidth;
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
-  ctx.moveTo(p.x - 20, p.y);
-  ctx.lineTo(p.x - 6, p.y);
-  ctx.moveTo(p.x + 6, p.y);
-  ctx.lineTo(p.x + 20, p.y);
-  ctx.moveTo(p.x, p.y - 20);
-  ctx.lineTo(p.x, p.y - 6);
-  ctx.moveTo(p.x, p.y + 6);
-  ctx.lineTo(p.x, p.y + 20);
+  if (look.shape === "brackets") {
+    const r = 16 * lockPulse(nowMs, reducedMotion);
+    const l = 8;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ] as const) {
+      ctx.moveTo(p.x + sx * r, p.y + sy * (r - l));
+      ctx.lineTo(p.x + sx * r, p.y + sy * r);
+      ctx.lineTo(p.x + sx * (r - l), p.y + sy * r);
+    }
+  } else {
+    ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+    ctx.moveTo(p.x - 20, p.y);
+    ctx.lineTo(p.x - 6, p.y);
+    ctx.moveTo(p.x + 6, p.y);
+    ctx.lineTo(p.x + 20, p.y);
+    ctx.moveTo(p.x, p.y - 20);
+    ctx.lineTo(p.x, p.y - 6);
+    ctx.moveTo(p.x, p.y + 6);
+    ctx.lineTo(p.x, p.y + 20);
+  }
   ctx.stroke();
+  if (look.centerDot) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 /**
@@ -314,13 +348,15 @@ export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
   ctx.restore();
 }
 
-/** Status readout in the top-left corner, on a dark backing so it stays legible over the map. */
+/** Status readout from origin (the visible top-left of the map), on a dark backing so it stays legible over the map. */
 export function drawHud(
   ctx: CanvasRenderingContext2D,
   lines: string[],
   highContrast = false,
+  origin: { x: number; y: number } = { x: 0, y: 0 },
 ): void {
   ctx.save();
+  ctx.translate(origin.x, origin.y);
   ctx.fillStyle = highContrast ? "rgb(0,0,0)" : "rgba(2,8,5,0.75)";
   ctx.fillRect(12, 12, 360, 16 + lines.length * 18);
   ctx.fillStyle = PHOSPHOR;
