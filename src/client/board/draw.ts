@@ -8,6 +8,7 @@ import type { Topology, GeometryCollection } from "topojson-specification";
 import { zombiePosition } from "./defense.js";
 import { EXPLOSION_DURATION_MS } from "./defenseConfig.js";
 import { arcPoint, project, HOUSE_LOCATION } from "./projection.js";
+import { hordeSampleCount, hordeSlot } from "./horde.js";
 import type { FaceImage } from "../faces/faces.js";
 import type { Point } from "./projection.js";
 import type { FlyingObject, Missile } from "./types.js";
@@ -26,6 +27,24 @@ export const ZOMBIE_TRAIL_STYLE = { color: "rgba(126,255,87,", alpha: 0.75, widt
 export const PHOSPHOR = "#9dffb4";
 /** Height in pixels a face image is drawn at. The hitbox does not read this. */
 export const FACE_HEIGHT_PX = 30;
+/** High-contrast arc styles: allowed arcs are brighter and the trails are fully opaque. */
+export const ALLOWED_ARC_STYLE_HC = {
+  color: "rgba(255,255,255,",
+  alpha: 0.7,
+  width: 1.25,
+} as const;
+export const ZOMBIE_TRAIL_STYLE_HC = { color: "rgba(160,255,120,", alpha: 1, width: 3 } as const;
+
+/** Arc styles for the current contrast setting. */
+export function arcStyles(highContrast: boolean): {
+  allowed: { color: string; alpha: number; width: number };
+  zombie: { color: string; alpha: number; width: number };
+} {
+  return highContrast
+    ? { allowed: ALLOWED_ARC_STYLE_HC, zombie: ZOMBIE_TRAIL_STYLE_HC }
+    : { allowed: ALLOWED_ARC_STYLE, zombie: ZOMBIE_TRAIL_STYLE };
+}
+
 const rgba = (st: { color: string; alpha: number }): string => st.color + st.alpha + ")";
 
 /** Extract polygon rings (lon/lat) from a land TopoJSON topology. */
@@ -214,7 +233,9 @@ export function drawObject(
   h: number,
   reducedMotion = false,
   face?: FaceImage,
+  highContrast = false,
 ): void {
+  const styles = arcStyles(highContrast);
   const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
   const origin = project(o.origin.lat, o.origin.lon, w, h);
   const t = Math.min(1, o.elapsed / o.duration);
@@ -226,8 +247,8 @@ export function drawObject(
       drawExplosion(ctx, head.x, head.y, o.explosionMs / EXPLOSION_DURATION_MS, reducedMotion);
       return;
     }
-    ctx.strokeStyle = rgba(ZOMBIE_TRAIL_STYLE);
-    ctx.lineWidth = ZOMBIE_TRAIL_STYLE.width;
+    ctx.strokeStyle = rgba(styles.zombie);
+    ctx.lineWidth = styles.zombie.width;
     ctx.beginPath();
     for (let i = 0; i <= 12; i++) {
       const p = arcPoint(origin, house, (t * i) / 12, lift);
@@ -239,8 +260,8 @@ export function drawObject(
     if (face) drawFace(ctx, face, head.x, head.y);
     else drawZombie(ctx, head.x, head.y, 7);
   } else {
-    ctx.strokeStyle = rgba(ALLOWED_ARC_STYLE);
-    ctx.lineWidth = ALLOWED_ARC_STYLE.width;
+    ctx.strokeStyle = rgba(styles.allowed);
+    ctx.lineWidth = styles.allowed.width;
     ctx.beginPath();
     for (let i = 0; i <= 16; i++) {
       const p = arcPoint(house, origin, (t * i) / 16, lift);
@@ -251,26 +272,31 @@ export function drawObject(
   }
 }
 
-/** Horde marker: a cluster of three heads with a count, drawn beside the house. */
+/**
+ * Horde: a sample of small heads beside the house, with the full count as text. The sample is
+ * for drawing only. The count is the real total, so no event is lost.
+ */
 export function drawHorde(
   ctx: CanvasRenderingContext2D,
   count: number,
   w: number,
   h: number,
+  visible = 0,
 ): void {
   if (count <= 0) return;
   const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
   const x = house.x - 60;
   const y = house.y - 30;
-  drawZombie(ctx, x - 8, y + 4, 8);
-  drawZombie(ctx, x + 8, y + 4, 8);
-  drawZombie(ctx, x, y - 6, 9);
+  const n = hordeSampleCount(count, visible);
+  for (let i = 0; i < n; i++) {
+    const s = hordeSlot(i);
+    drawZombie(ctx, x + s.dx, y + s.dy, 6);
+  }
   ctx.fillStyle = PHOSPHOR;
   ctx.font = "bold 14px monospace";
   ctx.textAlign = "center";
   ctx.fillText("HORDE x" + count, x, y + 28);
 }
-
 /** Missile: a short bright streak from the house toward its target. */
 export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
   const t = Math.min(1, m.elapsed / m.duration);
@@ -289,9 +315,13 @@ export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
 }
 
 /** Status readout in the top-left corner, on a dark backing so it stays legible over the map. */
-export function drawHud(ctx: CanvasRenderingContext2D, lines: string[]): void {
+export function drawHud(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  highContrast = false,
+): void {
   ctx.save();
-  ctx.fillStyle = "rgba(2,8,5,0.75)";
+  ctx.fillStyle = highContrast ? "rgb(0,0,0)" : "rgba(2,8,5,0.75)";
   ctx.fillRect(12, 12, 360, 16 + lines.length * 18);
   ctx.fillStyle = PHOSPHOR;
   ctx.font = "bold 14px monospace";

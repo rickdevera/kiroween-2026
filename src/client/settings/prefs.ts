@@ -10,3 +10,8 @@
 export function resolveReducedMotion(userChoice: boolean | undefined, osPrefers: boolean): boolean {
   return userChoice ?? osPrefers;
 }
+
+/** High contrast. A choice the user made in the page wins. With no choice, prefers-contrast decides. */
+export function resolveHighContrast(userChoice: boolean | undefined, osPrefers: boolean): boolean {
+  return userChoice ?? osPrefers;
+}

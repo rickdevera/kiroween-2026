@@ -8,7 +8,7 @@ import type { Topology } from "topojson-specification";
 import type { FaceCache } from "../faces/faces.js";
 import { fireMissile, findHit, stepDefense, zombiePosition } from "./defense.js";
 import { isFireKey, moveCursor } from "./keyboard.js";
-import { resolveReducedMotion } from "../settings/prefs.js";
+import { resolveHighContrast, resolveReducedMotion } from "../settings/prefs.js";
 import type { Point } from "./projection.js";
 import {
   drawCrosshair,
@@ -31,6 +31,8 @@ export interface Board {
   setAutoDefense: (on: boolean) => void;
   /** Force reduced motion on or off. undefined goes back to the operating system preference. */
   setReducedMotion: (on: boolean | undefined) => void;
+  /** Force high contrast on or off. undefined goes back to the operating system preference. */
+  setHighContrast: (on: boolean | undefined) => void;
   /** Called with a zombie's event id when the user fires at or selects it (R7.3). */
   setOnSelect: (cb: ((id: string) => void) | undefined) => void;
   stop: () => void;
@@ -53,6 +55,7 @@ export async function createBoard(
   let auto = true;
   let syncedScore = 0;
   let reducedChoice: boolean | undefined;
+  let contrastChoice: boolean | undefined;
   let onSelect: ((id: string) => void) | undefined;
   let cursor: Point = { x: canvas.width / 2, y: canvas.height / 2 };
   let focused = false;
@@ -60,6 +63,10 @@ export async function createBoard(
   const motionQuery =
     typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : undefined;
+  const contrastQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-contrast: more)")
       : undefined;
   let raf = 0;
   let last = performance.now();
@@ -75,6 +82,7 @@ export async function createBoard(
     recordScore(status, state.score - syncedScore);
     syncedScore = state.score;
     ctx.drawImage(basemap, 0, 0);
+    const hc = resolveHighContrast(contrastChoice, contrastQuery?.matches ?? false);
     for (const o of state.active)
       drawObject(
         ctx,
@@ -83,12 +91,13 @@ export async function createBoard(
         canvas.height,
         resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false),
         faces?.imageFor(o.domain),
+        hc,
       );
     drawHouse(ctx, canvas.width, canvas.height);
-    drawHorde(ctx, state.horde, canvas.width, canvas.height);
+    drawHorde(ctx, state.horde, canvas.width, canvas.height, state.active.length);
     for (const m of state.missiles) drawMissile(ctx, m);
     if (focused) drawCrosshair(ctx, cursor);
-    drawHud(ctx, statusLines(snapshot(status, Date.now()), auto));
+    drawHud(ctx, statusLines(snapshot(status, Date.now()), auto), hc);
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
@@ -146,6 +155,9 @@ export async function createBoard(
     },
     setReducedMotion: (on) => {
       reducedChoice = on;
+    },
+    setHighContrast: (on) => {
+      contrastChoice = on;
     },
     setOnSelect: (cb) => {
       onSelect = cb;

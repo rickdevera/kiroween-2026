@@ -33,9 +33,14 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
       }
       const contrast = document.getElementById("high-contrast");
       if (contrast instanceof HTMLInputElement) {
-        contrast.addEventListener("change", () =>
-          document.body.classList.toggle("hc", contrast.checked),
-        );
+        // Starts from the OS preference. Once the user touches the box, their choice wins.
+        contrast.checked = window.matchMedia("(prefers-contrast: more)").matches;
+        const applyContrast = (): void => {
+          board.setHighContrast(contrast.checked);
+          document.body.classList.toggle("hc", contrast.checked);
+        };
+        contrast.addEventListener("change", applyContrast);
+        if (contrast.checked) applyContrast();
       }
       const motion = document.getElementById("reduced-motion");
       if (motion instanceof HTMLInputElement) {

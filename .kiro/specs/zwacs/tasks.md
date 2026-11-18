@@ -32,22 +32,22 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [x] Status engine: rolling window, DEFCON + property-based tests (R6)
 
 ## Phase 4b: Defense rework
-- [ ] Remove breach handling and stats; add the perimeter detonation state (R5.3)
-- [ ] Auto-detonate each zombie at a random point in the perimeter band (R5.4)
-- [ ] Manual fire becomes optional early detonation with no effect on block stats; fixed hitbox in one place (R5.1, R5.2)
-- [ ] Game score counts zombies shot before auto-detonation, kept separate from Pi-hole stats (R5.5, R6.2)
-- [ ] Pale-white thin, dim arcs for allowed queries; green zombies (R4.2, R4.3)
-- [ ] Explosion animation and reduced-motion fade (R8.3)
-- [ ] Property-based tests: every zombie ends shot or detonated, never breached; detonation point is always on the path, before the house, inside the band (R5.3, R5.4)
-- [ ] Property-based tests: game score never exceeds the blocked total; Pi-hole totals are unchanged by user fire (R5.5, R6.2)
+- [x ] Remove breach handling and stats; add the perimeter detonation state (R5.3)
+- [x ] Auto-detonate each zombie at a random point in the perimeter band (R5.4)
+- [x ] Manual fire becomes optional early detonation with no effect on block stats; fixed hitbox in one place (R5.1, R5.2)
+- [ x] Game score counts zombies shot before auto-detonation, kept separate from Pi-hole stats (R5.5, R6.2)
+- [x ] Pale-white thin, dim arcs for allowed queries; green zombies (R4.2, R4.3)
+- [ x] Explosion animation and reduced-motion fade (R8.3)
+- [x ] Property-based tests: every zombie ends shot or detonated, never breached; detonation point is always on the path, before the house, inside the band (R5.3, R5.4)
+- [x ] Property-based tests: game score never exceeds the blocked total; Pi-hole totals are unchanged by user fire (R5.5, R6.2)
 
 ## Phase 5: Insight and polish
-- [ ] Insight panel and plain-language summary (R7)
-- [ ] Accessibility: keyboard, contrast, reduced motion (R8)
-- [ ] Theme pass: phosphor look, original zombie art, no trademarks (R9)
-- [ ] Replace the HORDE marker with sampled drawing under the cap; totals unchanged (R4.4)
-- [ ] Zombie faces: add manifest and assets, write selectFace, preload and cache, render on launch, add fallback (R4.5–R4.8)
-- [ ] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.6, R4.7)
+- [ x] Insight panel and plain-language summary (R7)
+- [x] Accessibility: keyboard, contrast, reduced motion (R8)
+- [ x] Theme pass: phosphor look, original zombie art, no trademarks (R9)
+- [x] Replace the HORDE marker with sampled drawing under the cap; totals unchanged (R4.4)
+- [x ] Zombie faces: add manifest and assets, write selectFace, preload and cache, render on launch, add fallback (R4.5–R4.8)
+- [x ] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.6, R4.7)
 
 ## Phase 5b: Real-data tuning
 - [ ] Capture mode: log live Pi-hole queries to a local, gitignored file under `data/capture/` (QueryEvent shape, keeps Pi-hole status, no duplicates, survives restarts)

@@ -9,10 +9,11 @@ import {
   PERIMETER_BAND_MAX,
   PERIMETER_BAND_MIN,
 } from "./defenseConfig.js";
+import { VISIBLE_OBJECT_CAP } from "./horde.js";
 import type { BoardConfig, BoardEvent, BoardState, FlyingObject } from "./types.js";
 
 export const DEFAULT_CONFIG: BoardConfig = {
-  cap: 40,
+  cap: VISIBLE_OBJECT_CAP,
   queueMax: 200,
   blockedDurationMs: BLOCKED_FLIGHT_MS,
   allowedDurationMs: 2500,
