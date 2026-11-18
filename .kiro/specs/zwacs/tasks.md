@@ -32,22 +32,22 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [x] Status engine: rolling window, DEFCON + property-based tests (R6)
 
 ## Phase 4b: Defense rework
-- [x ] Remove breach handling and stats; add the perimeter detonation state (R5.3)
-- [x ] Auto-detonate each zombie at a random point in the perimeter band (R5.4)
-- [x ] Manual fire becomes optional early detonation with no effect on block stats; fixed hitbox in one place (R5.1, R5.2)
-- [ x] Game score counts zombies shot before auto-detonation, kept separate from Pi-hole stats (R5.5, R6.2)
-- [x ] Pale-white thin, dim arcs for allowed queries; green zombies (R4.2, R4.3)
-- [ x] Explosion animation and reduced-motion fade (R8.3)
-- [x ] Property-based tests: every zombie ends shot or detonated, never breached; detonation point is always on the path, before the house, inside the band (R5.3, R5.4)
-- [x ] Property-based tests: game score never exceeds the blocked total; Pi-hole totals are unchanged by user fire (R5.5, R6.2)
+- [x] Remove breach handling and stats; add the perimeter detonation state (R5.3)
+- [x] Auto-detonate each zombie at a random point in the perimeter band (R5.4)
+- [x] Manual fire becomes optional early detonation with no effect on block stats; fixed hitbox in one place (R5.1, R5.2)
+- [x] Game score counts zombies shot before auto-detonation, kept separate from Pi-hole stats (R5.5, R6.2)
+- [x] Pale-white thin, dim arcs for allowed queries; green zombies (R4.2, R4.3)
+- [x] Explosion animation and reduced-motion fade (R8.3)
+- [x] Property-based tests: every zombie ends shot or detonated, never breached; detonation point is always on the path, before the house, inside the band (R5.3, R5.4)
+- [x] Property-based tests: game score never exceeds the blocked total; Pi-hole totals are unchanged by user fire (R5.5, R6.2)
 
 ## Phase 5: Insight and polish
-- [ x] Insight panel and plain-language summary (R7)
+- [x] Insight panel and plain-language summary (R7)
 - [x] Accessibility: keyboard, contrast, reduced motion (R8)
-- [ x] Theme pass: phosphor look, original zombie art, no trademarks (R9)
+- [x] Theme pass: phosphor look, original zombie art, no trademarks (R9)
 - [x] Replace the HORDE marker with sampled drawing under the cap; totals unchanged (R4.4)
-- [x ] Zombie faces: add manifest and assets, write selectFace, preload and cache, render on launch, add fallback (R4.5–R4.8)
-- [x ] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.6, R4.7)
+- [x] Zombie faces: add manifest and assets, write selectFace, preload and cache, render on launch, add fallback (R4.5–R4.8)
+- [x] Property-based tests for selectFace: same domain gives same face, result is always a manifest entry, and the output is spread across the set (R4.6, R4.7)
 
 ## Phase 5b: Real-data tuning
 - [ ] Capture mode: log live Pi-hole queries to a local, gitignored file under `data/capture/` (QueryEvent shape, keeps Pi-hole status, no duplicates, survives restarts)
@@ -57,6 +57,9 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [ ] Set the on-screen cap and sampling rate for zombies and allowed arcs (R4.4)
 - [ ] Extend the origin dataset for common unmapped tracker domains (R3.1)
 - [ ] Build a sanitized realistic demo dataset (blocked tracker domains and timing only, no client names or personal allowed domains); done before the Phase 6 deploy (R2)
+
+## Phase 5d: Layout rework
+- [ ] Full-screen map; compact corner HUD (small text) always showing DEFCON and totals; insight panel becomes a right-side drawer that overlays the map, opened by clicking the HUD or a key, closed with Esc; selecting a zombie opens its details in the drawer; no animation under reduced motion (R4.1, R6.4, R7.4, R8.5)
 
 ## Phase 6: Ship
 - [ ] Deploy public demo (demo mode) (R2.3, R10.2)
@@ -73,3 +76,15 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [ ] Atom Lite BLE sightings and LED status (H3)
 - [ ] Pumpkin skin
 - [ ] Voice launch (H5)
+- [ ] Traffic Simulator: verify which client IP Pi-hole logs for a container; pick the identification method (R11.7)
+- [ ] Traffic Simulator: Playwright script that visits seeds, waits for load, follows random links to depth, random delay, duration or continuous (R11.4, R11.5)
+- [ ] Traffic Simulator: Dockerfile on the official Playwright image; compose file with explicit `dns:` (R11.1, R11.3)
+- [ ] Traffic Simulator: seed list mixing ad-heavy and clean sites (R11.5)
+- [ ] Traffic Simulator: capture and summary script can filter simulator traffic out of the demo dataset (R11.7, R11.8)
+- [ ] Traffic Simulator: confirm ZWACS runs unchanged with the add-on absent (R11.2)
+- [ ] Traffic Simulator: README section for the add-on
+- [ ] Traffic Simulator image: verify the Playwright base image supports arm64; multi-arch build (amd64 + arm64) if needed (R11.9)
+- [ ] Traffic Simulator: config from mounted file or env vars, nothing baked in (R11.10)
+- [ ] Traffic Simulator: limit to one browser and 1-2 pages; test on the Pi 4B (R11.11)
+- [ ] Traffic Simulator: one instance per machine with its own seed profile; confirm each shows as a separate client in the Pi-hole log (R11.12)
+- [ ] Replay speed multiplier: playback timing only, stats from original timestamps (R2.4)

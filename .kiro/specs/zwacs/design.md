@@ -22,8 +22,9 @@ Recorded demo data -----^                                  ^
 6. **Board renderer** - world map, house marker, arcs, zombies, missiles, explosions.
 7. **Game loop** - zombie lifecycle, firing, hit detection, tally.
 8. **Status engine** - rolling window, DEFCON, totals.
-9. **Insight panel** - top domains, companies, clients, plain-language summary.
+9. **Insight panel** - side drawer overlaying the full-screen map (top domains, companies, clients, plain-language summary, selected zombie details). Opened from the compact HUD or a key.
 10. **Settings** - Pi-hole URL/password, auto-detonation (on by default), motion, sound.
+11. **Compact HUD** - small corner overlay showing DEFCON and Pi-hole totals, always visible.
 
 ## Data model
 
@@ -42,11 +43,32 @@ Recorded demo data -----^                                  ^
 | Defense | **Decided:** zombies always detonate (auto, random point in the perimeter band); manual fire is optional and cosmetic | Shows Pi-hole working on a wall display; manual fire keeps the fun without affecting blocking |
 | Hosting demo | Static site with bundled demo data | Free and simple; real Pi-hole mode runs locally |
 
+## Traffic Simulator add-on (optional, stretch)
+
+Flow: Simulator container --> Pi-hole (DNS) --> query log --> ZWACS (unchanged). The simulator generates traffic only. ZWACS has no dependency on it and does not change Pi-hole blocklists.
+
+- **Generator (decided):** custom Playwright script in the official Playwright Docker image. Real browser, so ad and tracker lookups happen; full control over seeds, depth, delays, and run mode.
+- **Container:** its own `docker-compose.yml` on the Mac, with `dns: [<Pi-hole IP>]` (Docker Desktop on Mac does not use the Mac's DNS settings).
+- **Configuration:** one config file for seed sites (mix of ad-heavy and clean), crawl depth, delay range, and duration or continuous mode.
+- **Client identification:** ZWACS already reads `client` from QueryEvent. Docker Desktop likely NATs container traffic, so Pi-hole may log the Mac's IP instead of a distinct one. Verify first (first simulator task in the stretch list), then pick from the options below.
+
+| Topic | Options | Tradeoff |
+|---|---|---|
+| Client identification | Mac IP on a quiet Mac / run the container on another LAN host / filter by run time window | Mac IP is simplest but mixes with real Mac traffic; another host gives a distinct IP but needs a second device; time window needs no IP but depends on logging run start/stop |
+
+### Deployment (stretch)
+- One image based on the official Playwright image. Multi-arch build (linux/amd64 + linux/arm64) if the base image does not already cover both. Verify arm64 support first.
+- Config via mounted file or env vars (seeds, depth, delay range, duration, Pi-hole DNS address).
+- Pi limits: one browser, 1-2 pages.
+- Multiple instances: one per machine, each with its own seed profile. Two instances on the same machine would share one client IP.
+- Possible issue: if the simulator runs on the same Pi as Pi-hole, its queries may log as the Docker bridge or host address. Verify.
+- Replay speed multiplier (R2.4): cosmetic playback timing only; stats come from original timestamps.
+
 ## Error handling
 
 - Pi-hole down: banner, keep last state, retry with backoff.
 - Bad credentials: clear message, no retry loop.
-- Burst of events: queue, cap visible objects, aggregate extras into a "horde" marker.
+- Burst of events: cap visible objects and draw a sample; totals stay exact; no summary marker.
 - Unknown domain: placed in the fallback region, shown as "unidentified".
 
 ## Privacy

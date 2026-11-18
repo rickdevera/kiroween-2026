@@ -34,6 +34,7 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 1. WHEN no Pi-hole is configured, THE SYSTEM SHALL start in demo mode using bundled, synthetic recorded data.
 2. THE SYSTEM SHALL label demo mode visibly.
 3. THE SYSTEM SHALL be fully usable and testable in demo mode through a public URL.
+4. WHERE recorded data is replayed, THE SYSTEM SHALL support a speed multiplier that changes only when zombies appear. Totals and rates SHALL be computed from the original event timestamps and SHALL NOT change with speed.
 
 ### R3. Origin mapping
 **User story:** As a user, I want each zombie to come from a plausible place.
@@ -48,10 +49,10 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 ### R4. Big-board map
 **User story:** As a user, I want a world map that looks like a command center.
 
-1. THE SYSTEM SHALL render a world map with the user's house marked.
+1. THE SYSTEM SHALL render a world map that fills the entire viewport, with the user's house marked.
 2. WHEN a blocked query arrives, THE SYSTEM SHALL launch a green zombie from its origin toward the house.
 3. WHEN an allowed query arrives, THE SYSTEM SHALL draw a thin, dim, pale-white arc from the house.
-4. THE SYSTEM SHALL cap on-screen objects and group bursts so the display stays readable and responsive.
+4. THE SYSTEM SHALL cap on-screen objects and draw a representative sample during bursts, with no summary marker. Pi-hole totals SHALL stay exact.
 5. WHEN a zombie launches, THE SYSTEM SHALL display a face selected from the zombie face set based on the normalized domain of the blocked query.
 6. THE SYSTEM SHALL select the same face for the same normalized domain every time, across sessions and restarts.
 7. THE SYSTEM SHALL always select a face that exists in the zombie face set.
@@ -70,6 +71,7 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 1. THE SYSTEM SHALL compute a DEFCON level from the block rate over a rolling window.
 2. THE SYSTEM SHALL show Pi-hole totals (queries, blocked, allowed) and, separately, the game score (zombies shot).
 3. A higher block rate SHALL never produce a calmer DEFCON level.
+4. THE SYSTEM SHALL show a compact, small-text HUD in a screen corner at all times, with DEFCON and the Pi-hole totals.
 
 ### R7. Insight panel
 **User story:** As a user, I want to know what the zombies mean.
@@ -77,12 +79,14 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 1. THE SYSTEM SHALL show top blocked domains, top tracker companies, and top client devices.
 2. THE SYSTEM SHALL show a plain-language summary (e.g. "Your TV sent the most zombies today").
 3. WHEN the user selects a zombie or list item, THE SYSTEM SHALL show its domain, company, origin, and client.
+4. THE SYSTEM SHALL show the insight panel as a side drawer that overlays the map, opened by clicking the compact HUD or pressing a key. Selecting a zombie SHALL open its details in the drawer.
 
 ### R8. Accessibility and controls
 1. THE SYSTEM SHALL be fully playable with a single pointer/click input.
 2. THE SYSTEM SHALL support keyboard-only operation.
 3. THE SYSTEM SHALL provide high-contrast colors and a reduced-motion option in which explosions are a simple fade.
 4. WHERE sound exists (optional), THE SYSTEM SHALL provide mute and volume controls and default to muted.
+5. THE SYSTEM SHALL let the drawer be opened and closed by keyboard (toggle key, Esc), and SHALL show it without animation under reduced motion.
 
 ### R9. Theme
 1. THE SYSTEM SHALL use a green-phosphor command-center look with fun-spooky zombie art (original, not copied from any game or brand), with pale white reserved for allowed traffic.
@@ -91,6 +95,22 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 ### R10. Packaging
 1. THE REPO SHALL include an open-source license, install instructions, and a `.kiro` directory.
 2. THE SYSTEM SHALL be deployable as a public demo and runnable locally against a real Pi-hole.
+
+### R11. Traffic Simulator add-on (optional, stretch)
+**User story:** As a Pi-hole owner with a quiet network, I want repeatable browsing traffic so ZWACS has both blocked and allowed queries to show.
+
+1. WHERE the add-on is installed, THE SYSTEM SHALL treat it as a separate Docker Compose service that generates traffic only.
+2. THE SYSTEM SHALL work fully, with no errors or missing features, when the add-on is absent.
+3. THE ADD-ON SHALL resolve DNS through the Pi-hole by an explicit `dns:` setting.
+4. THE ADD-ON SHALL visit configured seed sites, wait for page load, follow random links to a configurable depth, and pause a random delay between visits.
+5. THE ADD-ON SHALL be configurable for seed sites (ad-heavy and clean), crawl depth, delay range, and run duration or continuous mode.
+6. THE ADD-ON SHALL NOT modify Pi-hole blocklists or send data to ZWACS. ZWACS keeps reading the Pi-hole query log.
+7. THE SYSTEM SHALL be able to filter to simulator queries via the existing QueryEvent `client` field. **DECISION:** identification method (see design.md).
+8. THE SYSTEM SHALL keep simulator traffic out of the sanitized demo dataset (R2).
+9. WHERE stretch deployment is built, THE ADD-ON SHALL ship as one Docker image that runs on Mac and on 64-bit Raspberry Pi OS (arm64, Pi 4B 4GB).
+10. THE ADD-ON SHALL take all behavior (seed sites, crawl depth, delay range, run duration, Pi-hole DNS address) from a mounted config file or environment variables, never baked into the image.
+11. THE ADD-ON SHALL use one browser with 1-2 concurrent pages.
+12. THE ADD-ON SHALL support multiple instances, one per machine, each with its own seed profile and its own client address in the Pi-hole log.
 
 ## Optional (stretch): hardware
 - H1. WHERE an AtomS3 acts as a mouse, tilt SHALL pan the map and a touch button SHALL launch a missile.
