@@ -14,13 +14,33 @@
 import { PiholeQueryClient, isSeatsExceeded, SEATS_EXCEEDED_HINT } from "./pihole/client.js";
 import { registerShutdown } from "./pihole/shutdown.js";
 import { DemoSource } from "./demo/source.js";
+import { ReplaySource, loadReplayEvents, ReplayFileError } from "./demo/replay.js";
 import { CaptureWriter, DEFAULT_CAPTURE_PATH, MinuteSummary } from "./capture/capture.js";
 
 const PIHOLE_URL = process.env["PIHOLE_URL"] ?? "";
 const PIHOLE_PASSWORD = process.env["PIHOLE_PASSWORD"] ?? "";
 const DEMO_MODE = process.env["DEMO_MODE"] === "true";
 
-if (DEMO_MODE || !PIHOLE_URL) {
+const REPLAY_FILE = process.env["REPLAY_FILE"] ?? "";
+if (REPLAY_FILE) {
+  // Replay never writes capture data and never falls back to synthetic events.
+  let events;
+  try {
+    events = loadReplayEvents(REPLAY_FILE);
+  } catch (err) {
+    console.error(
+      "[replay]",
+      err instanceof ReplayFileError ? err.message : `Cannot read ${REPLAY_FILE}`,
+    );
+    process.exit(1);
+  }
+  const replay = new ReplaySource(events);
+  console.warn(`[replay] Starting replay of ${REPLAY_FILE}: ${replay.count} events.`);
+  replay.onEvent((event) => {
+    console.warn("[replay]", JSON.stringify(event));
+  });
+  replay.start();
+} else if (DEMO_MODE || !PIHOLE_URL) {
   console.warn("[server] Starting in DEMO MODE — no Pi-hole configured.");
   const demo = new DemoSource({ intervalMs: 1000 });
   demo.onEvent((event) => {

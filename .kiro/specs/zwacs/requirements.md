@@ -35,6 +35,8 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 2. THE SYSTEM SHALL label demo mode visibly.
 3. THE SYSTEM SHALL be fully usable and testable in demo mode through a public URL.
 4. WHERE recorded data is replayed, THE SYSTEM SHALL support a speed multiplier that changes only when zombies appear. Totals and rates SHALL be computed from the original event timestamps and SHALL NOT change with speed.
+5. WHERE a capture file is supplied, THE SYSTEM SHALL replay it in the same event shape as live, in timestamp order and with original timestamps, and SHALL label the board visibly as a replay.
+6. THE SYSTEM SHALL NOT bundle or commit raw capture files; they stay local and gitignored. The public demo SHALL use only the sanitized dataset.
 
 ### R3. Origin mapping
 **User story:** As a user, I want each zombie to come from a plausible place.

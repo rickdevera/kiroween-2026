@@ -18,7 +18,7 @@ Recorded demo data -----^                                  ^
 2. **Query normalizer** - lowercases, strips trailing dots, resolves a registrable domain.
 3. **Origin mapper** - domain -> company -> country -> coordinates, with an "unknown" fallback. Pure function, no network calls per query.
 4. **Event stream** - pushes new events to the browser (polling or server-sent events).
-5. **Demo source** - replays bundled synthetic data in the same event shape as the live source.
+5. **Demo source** - replays bundled synthetic data in the same event shape as the live source. A sibling **replay source** with the same interface replays a locally supplied capture file (path from an explicit env var, no default) in timestamp order at the original gaps. Raw captures stay local and gitignored.
 6. **Board renderer** - world map, house marker, arcs, zombies, missiles, explosions.
 7. **Game loop** - zombie lifecycle, firing, hit detection, tally.
 8. **Status engine** - rolling window, DEFCON, totals.
