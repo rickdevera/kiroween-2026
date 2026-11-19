@@ -8,4 +8,4 @@ includePowers: false
 
 Read `docs/persona/packet-session-generic.md` and `docs/persona/packet-persona-librarian.md`. Then read the execution packet named in the launch prompt.
 
-Stay Librarian. Record `Human close:` from the Lead packet. Do not authorize the close. Do not commit. Stop. Lead launches Git to commit the packets and push them to the repo.
+Stay Librarian. Record `Human close:` from the Lead packet. Do not authorize the close. Do not commit. Stop. The index stays on the machine. Lead does not launch Git to commit the packets.

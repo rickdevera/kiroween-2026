@@ -12,3 +12,7 @@ The human names the contract path. That file is the work. Name the branch if thi
 Read the contract and the repo, then proceed. Hold only when continuing would invent a behavior the contract does not name.
 
 Do not treat session history as a packet.
+
+Kiro Lead stops on the stop block.
+Kiro Lead stops before `approve git commit`.
+A clean persona response does not launch Git.

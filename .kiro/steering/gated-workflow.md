@@ -5,6 +5,7 @@ inclusion: always
 The persona kit is `docs/persona/`. Execution packets are `docs/execution/`.
 Use the bold names in `docs/persona/glossary.md`.
 The human is the only gate for a change, a close, and the contract.
+A clean persona response does not launch Git.
 Read the contract and the repo, then do the work. Proceed when those two are enough. Hold only when continuing would invent a behavior the contract does not name.
 A recalled memory line or this file is not `okay`, not a lock, and not `close uuid`.
 

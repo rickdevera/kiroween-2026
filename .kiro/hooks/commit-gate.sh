@@ -121,6 +121,45 @@ def segment_invokes(argv):
         return False
     return False
 
+def pieces_ignoring_quotes(text):
+    segs = []
+    buf = []
+    i = 0
+    while i < len(text):
+        if text.startswith("&&", i) or text.startswith("||", i):
+            segs.append("".join(buf))
+            buf = []
+            i += 2
+            continue
+        c = text[i]
+        if c in ("\n", ";", "|"):
+            segs.append("".join(buf))
+            buf = []
+            i += 1
+            continue
+        buf.append(c)
+        i += 1
+    segs.append("".join(buf))
+    return segs
+
+def argv_for_piece(piece):
+    try:
+        return shlex.split(piece, posix=True)
+    except ValueError:
+        chars = []
+        for ch in piece:
+            if ch not in ("\x27", "\x22"):
+                chars.append(ch)
+        return "".join(chars).split()
+
+def broken_quote_invokes(seg):
+    for piece in pieces_ignoring_quotes(seg):
+        if not piece.strip():
+            continue
+        if segment_invokes(argv_for_piece(piece)):
+            return True
+    return False
+
 def finish(action):
     print(cwd)
     print(action)
@@ -136,8 +175,10 @@ for seg in split_segments(command):
     try:
         argv = shlex.split(seg, posix=True)
     except ValueError:
-        invokes = True
-        break
+        if broken_quote_invokes(seg):
+            invokes = True
+            break
+        continue
     if segment_invokes(argv):
         invokes = True
         break
