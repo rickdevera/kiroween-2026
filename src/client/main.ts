@@ -4,7 +4,7 @@
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
 import { createBoard } from "./board/board.js";
-import { startHarness } from "./board/harness.js";
+import { modeLabel, parseStreamMessage, streamUrl } from "./board/stream.js";
 import type { BoardEvent } from "./board/types.js";
 import { createBrowserFaceCache } from "./faces/faceAssets.js";
 import { createInsights, recordInsight } from "./insights/insights.js";
@@ -115,8 +115,20 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
         });
         applyMotion();
       }
-      // Dev-only synthetic feed. Backend stream wiring is a later phase.
-      if (import.meta.env.DEV) startHarness({ pushEvent: feed });
+      // Backend event stream. The label shows the source of the latest event: DEMO MODE or
+      // REPLAY. Live shows none.
+      const label = document.getElementById("mode-label");
+      const source = new EventSource(streamUrl(window.location));
+      source.onmessage = (msg: MessageEvent<string>): void => {
+        const parsed = parseStreamMessage(msg.data);
+        if (!parsed) return;
+        if (label) {
+          const text = modeLabel(parsed.mode);
+          label.textContent = text ?? "";
+          label.hidden = text === null;
+        }
+        feed(parsed.event);
+      };
     })
     .catch((err: unknown) => console.error("board failed to start", err));
 }

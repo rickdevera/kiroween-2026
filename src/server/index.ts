@@ -5,16 +5,17 @@
  */
 
 /**
- * Backend entry point — Phase 1 stub.
+ * Backend entry point.
  *
- * Instantiates the data source (live Pi-hole or demo) and logs events to
- * stdout. The event stream (SSE) and HTTP server are Phase 2+ work.
+ * Instantiates one data source (live Pi-hole, demo or replay), logs its events to stdout, and
+ * feeds them to the SSE event stream and HTTP server (PORT, default 3000).
  */
 
 import { PiholeQueryClient, isSeatsExceeded, SEATS_EXCEEDED_HINT } from "./pihole/client.js";
 import { registerShutdown } from "./pihole/shutdown.js";
 import { DemoSource } from "./demo/source.js";
 import { ReplaySource, loadReplayEvents, ReplayFileError } from "./demo/replay.js";
+import { createEventStream, createEmitterSource, withMode } from "./stream/eventStream.js";
 import { CaptureWriter, DEFAULT_CAPTURE_PATH, MinuteSummary } from "./capture/capture.js";
 
 const PIHOLE_URL = process.env["PIHOLE_URL"] ?? "";
@@ -39,6 +40,7 @@ if (REPLAY_FILE) {
   replay.onEvent((event) => {
     console.warn("[replay]", JSON.stringify(event));
   });
+  createEventStream(withMode("replay", replay));
   replay.start();
 } else if (DEMO_MODE || !PIHOLE_URL) {
   console.warn("[server] Starting in DEMO MODE — no Pi-hole configured.");
@@ -46,6 +48,7 @@ if (REPLAY_FILE) {
   demo.onEvent((event) => {
     console.warn("[demo]", JSON.stringify(event));
   });
+  createEventStream(withMode("demo", demo));
   demo.start();
 } else {
   const client = new PiholeQueryClient({
@@ -62,6 +65,8 @@ if (REPLAY_FILE) {
   }
 
   console.warn("[server] Pi-hole auth OK. Starting poll loop.");
+  const liveSource = createEmitterSource("live");
+  createEventStream(liveSource);
   // Capture mode is live-only. Demo mode never reaches this branch.
   const capture =
     process.env["CAPTURE_MODE"] === "true" ? new CaptureWriter(DEFAULT_CAPTURE_PATH) : undefined;
@@ -88,6 +93,7 @@ if (REPLAY_FILE) {
     for (const { event } of result.value) {
       // With capture on, the per-minute summary replaces the per-event lines.
       if (!capture) console.warn("[live]", JSON.stringify(event));
+      liveSource.emit(event);
       cursor = Math.max(cursor, event.time + 1);
     }
     seatsHintShown = false;

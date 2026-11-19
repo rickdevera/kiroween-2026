@@ -96,6 +96,23 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
       body.hc #hud {
         background: #000;
       }
+      /* Source label: shown for demo and replay, hidden for live. Never inside the drawer. */
+      #mode-label {
+        position: absolute;
+        left: 50%;
+        top: 12px;
+        transform: translateX(-50%);
+        z-index: 2;
+        padding: 4px 16px;
+        font: bold 18px/1.4 monospace;
+        letter-spacing: 0.15em;
+        color: var(--bg);
+        background: var(--focus);
+        border: 2px solid var(--line);
+      }
+      #mode-label[hidden] {
+        display: none;
+      }
       /* Insight drawer: right-side overlay. Does not resize the map. */
       #drawer {
         position: fixed;
@@ -208,6 +225,7 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
   <body>
     <main>
       <button id="hud" type="button" aria-controls="drawer" aria-expanded="false">DEFCON 5</button>
+      <div id="mode-label" role="status" hidden></div>
       <canvas
         id="board"
         tabindex="0"
