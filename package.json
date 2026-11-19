@@ -10,6 +10,7 @@
     "dev:client": "vite",
     "build": "tsc -p tsconfig.json && vite build",
     "build:dataset": "tsx scripts/build-dataset.ts",
+    "build:demo-dataset": "tsx scripts/build-demo-dataset.ts",
     "capture:summary": "tsx scripts/capture-summary.ts",
     "capture:backfill": "tsx --env-file-if-exists=.env scripts/capture-backfill.ts",
     "test": "vitest run",
