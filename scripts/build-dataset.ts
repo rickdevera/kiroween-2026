@@ -8,47 +8,41 @@
 /**
  * Dataset build script (one-time, bundled).
  *
- * Downloads:
- *   - DuckDuckGo Tracker Radar entity map (domain → parent entity)
- *   - AdGuard companiesdb (company → metadata including country)
+ * Joins two inputs into data/origins.json:
+ *   - data/company-countries.json: own curated table of { company, country, city }.
+ *     `company` is the exact Tracker Radar entity key.
+ *   - DuckDuckGo Tracker Radar entity_map.json (fetched): entity key ->
+ *     { aliases, properties: string[] of domains, displayName }.
  *
- * Merges them into a flat map:
- *   domain → { company: string, country: string, lat: number, lon: number }
+ * Output: a flat map  domain -> { company, country, lat, lon }.
  *
- * Country-to-coordinate mapping uses a small bundled lookup (geographic
- * centroids). No external service is called — all lookups are local after
- * the two source files are fetched.
+ * lat/lon are country centroids from the bundled lookup below. `city` is
+ * carried in the curated table and is not used for coordinates.
+ * Companies absent from the curated table are omitted, so their domains stay
+ * unknown at runtime (R3.2). No queried domain is involved; the only network
+ * call is the one Tracker Radar download.
  *
- * Unknown or unmapped entries are omitted. The mapper handles fallback at
- * runtime.
+ * Tracker Radar is licensed CC BY-NC-SA 4.0 (Copyright 2020 Duck Duck Go, Inc.).
+ * data/origins.json is derived from it and is gitignored.
  *
- * Output: data/origins.json
+ * Exits non-zero when the output has 0 entries or fewer than MIN_ENTRIES.
  *
  * Run: npm run build:dataset
  */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { writeFileSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
-
-// ---------------------------------------------------------------------------
-// Source URLs
-// ---------------------------------------------------------------------------
+/** Minimum entries a successful build must write. Below this the build fails. */
+export const MIN_ENTRIES = 100;
 
 const TRACKER_RADAR_URL =
   "https://raw.githubusercontent.com/duckduckgo/tracker-radar/main/build-data/generated/entity_map.json";
 
-// AdGuard companiesdb — the companies.json from the latest release tag.
-// We fetch the redirect target programmatically so the script stays current.
-const ADGUARD_COMPANIES_URL =
-  "https://raw.githubusercontent.com/AdguardTeam/companiesdb/main/dist/companies.json";
-
 // ---------------------------------------------------------------------------
-// Country centroid lookup (ISO 3166-1 alpha-2 → { lat, lon })
-// Geographic centroids (approximate), not capitals, so ocean-less countries
-// have a visible land position. Only the countries that appear in the two
-// source datasets are listed; others fall through to undefined and are omitted.
+// Country centroid lookup (ISO 3166-1 alpha-2 -> { lat, lon })
+// Geographic centroids (approximate). Countries missing here are omitted.
 // ---------------------------------------------------------------------------
-
 const COUNTRY_COORDS: Record<string, { lat: number; lon: number }> = {
   AD: { lat: 42.546, lon: 1.601 },
   AE: { lat: 23.424, lon: 53.848 },
@@ -235,7 +229,7 @@ const COUNTRY_COORDS: Record<string, { lat: number; lon: number }> = {
   UZ: { lat: 41.378, lon: 64.586 },
   VA: { lat: 41.903, lon: 12.453 },
   VC: { lat: 12.985, lon: -61.287 },
-  VE: { lat: 6.424, lon: -66.590 },
+  VE: { lat: 6.424, lon: -66.59 },
   VN: { lat: 14.058, lon: 108.278 },
   VU: { lat: -15.377, lon: 166.959 },
   WS: { lat: -13.759, lon: -172.105 },
@@ -246,42 +240,23 @@ const COUNTRY_COORDS: Record<string, { lat: number; lon: number }> = {
 };
 
 // ---------------------------------------------------------------------------
-// Types for source data
+// Types
 // ---------------------------------------------------------------------------
 
-/** DuckDuckGo Tracker Radar entity map: entity name → { domains: string[] } */
-type TrackerRadarEntityMap = Record<string, { domains: string[]; properties?: string[] }>;
+/** Real Tracker Radar entity_map.json shape: entity key -> entity. */
+export type TrackerRadarEntityMap = Record<
+  string,
+  { aliases?: string[]; properties?: string[]; displayName?: string }
+>;
 
-/** AdGuard companiesdb companies.json structure */
-interface AdGuardCompaniesDb {
-  companies?: Record<string, AdGuardCompany>;
-  trackers?: Record<string, { name: string; categoryId?: number; url?: string }>;
+/** One row of data/company-countries.json. */
+export interface CompanyRow {
+  company: string;
+  country: string;
+  city?: string;
 }
 
-interface AdGuardCompany {
-  name: string;
-  country?: string;
-  domains?: string[];
-}
-
-// ---------------------------------------------------------------------------
-// Fetch helpers
-// ---------------------------------------------------------------------------
-
-async function fetchJson<T>(url: string): Promise<T> {
-  console.log(`Fetching: ${url}`);
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} ${res.statusText} — ${url}`);
-  }
-  return res.json() as Promise<T>;
-}
-
-// ---------------------------------------------------------------------------
-// Dataset entry type
-// ---------------------------------------------------------------------------
-
-interface DatasetEntry {
+export interface DatasetEntry {
   company: string;
   country: string;
   lat: number;
@@ -289,86 +264,92 @@ interface DatasetEntry {
 }
 
 // ---------------------------------------------------------------------------
-// Main build
+// Pure build
 // ---------------------------------------------------------------------------
 
-async function buildDataset(): Promise<void> {
-  // 1. Fetch both sources in parallel
-  const [trackerRadar, adguardRaw] = await Promise.all([
-    fetchJson<TrackerRadarEntityMap>(TRACKER_RADAR_URL),
-    fetchJson<AdGuardCompaniesDb>(ADGUARD_COMPANIES_URL),
-  ]);
-
-  // 2. Build a company-to-country index from AdGuard companies
-  const companyCountry = new Map<string, string>();
-  if (adguardRaw.companies) {
-    for (const company of Object.values(adguardRaw.companies)) {
-      if (company.name && company.country) {
-        companyCountry.set(company.name.toLowerCase(), company.country.toUpperCase());
-      }
+/**
+ * Joins curated company rows with Tracker Radar entities by entity key.
+ * Entities without a row, rows without a matching entity, and rows whose
+ * country has no centroid are omitted. If a domain appears under two
+ * entities, the first one in entity_map order wins.
+ */
+export function buildOrigins(
+  entityMap: TrackerRadarEntityMap,
+  companies: CompanyRow[],
+): Record<string, DatasetEntry> {
+  const byCompany = new Map<string, CompanyRow>();
+  for (const row of companies) {
+    if (typeof row?.company === "string" && typeof row?.country === "string") {
+      byCompany.set(row.company, row);
     }
   }
-
-  // 3. Build the flat domain map from Tracker Radar
-  const output: Record<string, DatasetEntry> = {};
-
-  for (const [entityName, entity] of Object.entries(trackerRadar)) {
-    // Use the domains array (or properties as fallback)
-    const domains: string[] = entity.domains ?? entity.properties ?? [];
-
-    // Find a country for this entity via the AdGuard index (fuzzy: lowercase match)
-    const countryCode = companyCountry.get(entityName.toLowerCase()) ?? null;
-    if (!countryCode) continue;
-
-    const coords = COUNTRY_COORDS[countryCode];
+  const out: Record<string, DatasetEntry> = {};
+  for (const [entityKey, entity] of Object.entries(entityMap)) {
+    const row = byCompany.get(entityKey);
+    if (!row) continue;
+    const country = row.country.toUpperCase();
+    const coords = Object.hasOwn(COUNTRY_COORDS, country) ? COUNTRY_COORDS[country] : undefined;
     if (!coords) continue;
-
-    for (const domain of domains) {
+    for (const domain of entity.properties ?? []) {
       if (typeof domain !== "string" || domain.length === 0) continue;
-      output[domain.toLowerCase()] = {
-        company: entityName,
-        country: countryCode,
-        lat: coords.lat,
-        lon: coords.lon,
-      };
+      const key = domain.toLowerCase();
+      if (Object.hasOwn(out, key)) continue;
+      out[key] = { company: entityKey, country, lat: coords.lat, lon: coords.lon };
     }
   }
-
-  // 4. Supplement with AdGuard tracker entries that have domain info
-  if (adguardRaw.companies) {
-    for (const company of Object.values(adguardRaw.companies)) {
-      if (!company.name || !company.country || !company.domains) continue;
-      const countryCode = company.country.toUpperCase();
-      const coords = COUNTRY_COORDS[countryCode];
-      if (!coords) continue;
-
-      for (const domain of company.domains) {
-        if (typeof domain !== "string" || domain.length === 0) continue;
-        const key = domain.toLowerCase();
-        // Tracker Radar wins if already present (broader entity info)
-        if (!(key in output)) {
-          output[key] = {
-            company: company.name,
-            country: countryCode,
-            lat: coords.lat,
-            lon: coords.lon,
-          };
-        }
-      }
-    }
-  }
-
-  // 5. Write output
-  const outDir = resolve(new URL(".", import.meta.url).pathname, "..", "data");
-  mkdirSync(outDir, { recursive: true });
-  const outPath = resolve(outDir, "origins.json");
-  writeFileSync(outPath, JSON.stringify(output, null, 2) + "\n", "utf-8");
-
-  const count = Object.keys(output).length;
-  console.log(`✓ Wrote ${count} entries to ${outPath}`);
+  return out;
 }
 
-buildDataset().catch((err) => {
-  console.error("build-dataset failed:", err);
-  process.exit(1);
-});
+// ---------------------------------------------------------------------------
+// Run (injectable so tests need no network)
+// ---------------------------------------------------------------------------
+
+export interface RunOptions {
+  fetchEntityMap: () => Promise<TrackerRadarEntityMap>;
+  companiesPath: string;
+  outPath: string;
+  minEntries?: number;
+}
+
+/** Builds and writes the dataset. Returns the process exit code. */
+export async function run(opts: RunOptions): Promise<number> {
+  const min = opts.minEntries ?? MIN_ENTRIES;
+  try {
+    if (!existsSync(opts.companiesPath)) {
+      console.error(`Curated table not found: ${opts.companiesPath}`);
+      return 1;
+    }
+    const companies = JSON.parse(readFileSync(opts.companiesPath, "utf-8")) as CompanyRow[];
+    const output = buildOrigins(await opts.fetchEntityMap(), companies);
+    const count = Object.keys(output).length;
+    if (count === 0 || count < min) {
+      console.error(`build-dataset: ${count} entries, minimum is ${min}. Nothing written.`);
+      return 1;
+    }
+    mkdirSync(dirname(opts.outPath), { recursive: true });
+    writeFileSync(opts.outPath, JSON.stringify(output, null, 2) + "\n", "utf-8");
+    console.log(`Wrote ${count} entries to ${opts.outPath}`);
+    return 0;
+  } catch (err) {
+    console.error("build-dataset failed:", err);
+    return 1;
+  }
+}
+
+async function fetchEntityMap(): Promise<TrackerRadarEntityMap> {
+  console.log(`Fetching: ${TRACKER_RADAR_URL}`);
+  const res = await fetch(TRACKER_RADAR_URL);
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText} - ${TRACKER_RADAR_URL}`);
+  return (await res.json()) as TrackerRadarEntityMap;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  process.exit(
+    await run({
+      fetchEntityMap,
+      companiesPath: resolve(root, "data", "company-countries.json"),
+      outPath: resolve(root, "data", "origins.json"),
+    }),
+  );
+}

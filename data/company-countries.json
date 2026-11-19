@@ -1,0 +1,237 @@
+[
+  {
+    "company": "Apple Inc.",
+    "country": "US",
+    "city": "Cupertino"
+  },
+  {
+    "company": "Google LLC",
+    "country": "US",
+    "city": "Mountain View"
+  },
+  {
+    "company": "New Relic",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Yahoo Inc.",
+    "country": "US",
+    "city": ""
+  },
+  {
+    "company": "Pendo.io, Inc.",
+    "country": "US",
+    "city": "Raleigh"
+  },
+  {
+    "company": "The Trade Desk Inc",
+    "country": "US",
+    "city": "Ventura"
+  },
+  {
+    "company": "Attentive Mobile",
+    "country": "US",
+    "city": "New York"
+  },
+  {
+    "company": "Pinterest, Inc.",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Quantum Metric Inc.",
+    "country": "US",
+    "city": "Colorado Springs"
+  },
+  {
+    "company": "Optimizely, Inc.",
+    "country": "US",
+    "city": ""
+  },
+  {
+    "company": "Wayfair, LLC",
+    "country": "US",
+    "city": "Boston"
+  },
+  {
+    "company": "Microsoft Corporation",
+    "country": "US",
+    "city": "Redmond"
+  },
+  {
+    "company": "Taboola, Inc.",
+    "country": "US",
+    "city": "New York"
+  },
+  {
+    "company": "ByteDance Ltd.",
+    "country": "CN",
+    "city": "Beijing"
+  },
+  {
+    "company": "Snap Inc.",
+    "country": "US",
+    "city": "Santa Monica"
+  },
+  {
+    "company": "Twitter, Inc.",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "LiveRamp Holdings, Inc.",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Tapad, Inc.",
+    "country": "US",
+    "city": "New York"
+  },
+  {
+    "company": "Salesforce.com, Inc.",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Amazon Technologies, Inc.",
+    "country": "US",
+    "city": "Seattle"
+  },
+  {
+    "company": "OneTrust LLC",
+    "country": "US",
+    "city": "Atlanta"
+  },
+  {
+    "company": "Datadog, Inc.",
+    "country": "US",
+    "city": "New York"
+  },
+  {
+    "company": "Cloudflare, Inc.",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Tealium Inc.",
+    "country": "US",
+    "city": "San Diego"
+  },
+  {
+    "company": "Mixpanel, Inc.",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Silver Lake Technology Management, L.L.C.",
+    "country": "US",
+    "city": "Menlo Park"
+  },
+  {
+    "company": "Kochava",
+    "country": "US",
+    "city": "Sandpoint"
+  },
+  {
+    "company": "mParticle, Inc",
+    "country": "US",
+    "city": "New York"
+  },
+  {
+    "company": "Branch Metrics, Inc.",
+    "country": "US",
+    "city": ""
+  },
+  {
+    "company": "Klaviyo",
+    "country": "US",
+    "city": "Boston"
+  },
+  {
+    "company": "Braze, Inc.",
+    "country": "US",
+    "city": "New York"
+  },
+  {
+    "company": "Urban Airship, Inc.",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Amplitude",
+    "country": "US",
+    "city": "San Francisco"
+  },
+  {
+    "company": "Integral Ad Science, Inc.",
+    "country": "US",
+    "city": "New York"
+  },
+  {
+    "company": "RELX Group",
+    "country": "GB",
+    "city": "London"
+  },
+  {
+    "company": "Claritas LLC",
+    "country": "US",
+    "city": "Cincinnati"
+  },
+  {
+    "company": "TransUnion LLC",
+    "country": "US",
+    "city": "Chicago"
+  },
+  {
+    "company": "AdGear Technologies Inc.",
+    "country": "CA",
+    "city": "Montreal"
+  },
+  {
+    "company": "Magnite, Inc.",
+    "country": "US",
+    "city": "Los Angeles"
+  },
+  {
+    "company": "Criteo SA",
+    "country": "FR",
+    "city": "Paris"
+  },
+  {
+    "company": "eBay, Inc.",
+    "country": "US",
+    "city": "San Jose"
+  },
+  {
+    "company": "Adobe Inc.",
+    "country": "US",
+    "city": "San Jose"
+  },
+  {
+    "company": "Opera Software AS",
+    "country": "NO",
+    "city": "Oslo"
+  },
+  {
+    "company": "ContentSquare",
+    "country": "FR",
+    "city": "Paris"
+  },
+  {
+    "company": "Oracle Corporation",
+    "country": "US",
+    "city": ""
+  },
+  {
+    "company": "AppsFlyer",
+    "country": "IL",
+    "city": "Herzliya"
+  },
+  {
+    "company": "RhythmOne",
+    "country": "US",
+    "city": "San Francisco"
+  }
+]
