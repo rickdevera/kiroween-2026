@@ -57,7 +57,7 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [x] Set the on-screen cap and sampling rate for zombies and allowed arcs (R4.4)
 - [x] Extend the origin dataset for common unmapped tracker domains (R3.1)
 - [x] Replay mode: load a capture file from `data/capture/` through a replay source with the same interface as the demo source, in timestamp order at original gaps, labeled as a replay (R2.5, R2.6)
-- [ ] Build a sanitized realistic demo dataset (blocked tracker domains and timing only, no client names or personal allowed domains); done before the Phase 6 deploy (R2)
+- [x] Build a sanitized realistic demo dataset (blocked tracker domains and timing only, no client names or personal allowed domains); done before the Phase 6 deploy (R2)
 
 ## Phase 5d: Layout rework
 - [x] Full-screen map; compact corner HUD (small text) always showing DEFCON and totals; insight panel becomes a right-side drawer that overlays the map, opened and closed by a button or a key (Esc closes); clicking a zombie only fires a missile and does not open the drawer; no animation under reduced motion (R4.1, R6.4, R7.4, R8.5)
