@@ -55,7 +55,7 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [x] Summary script: blocked/allowed ratio overall and per hour, status breakdown, peak rates and bursts, distinct blocked domains, top domains and clients, origin-mapper coverage
 - [x] Set DEFCON thresholds from the real block-rate range (R6.1)
 - [x] Set the on-screen cap and sampling rate for zombies and allowed arcs (R4.4)
-- [ ] Extend the origin dataset for common unmapped tracker domains (R3.1)
+- [x] Extend the origin dataset for common unmapped tracker domains (R3.1)
 - [x] Replay mode: load a capture file from `data/capture/` through a replay source with the same interface as the demo source, in timestamp order at original gaps, labeled as a replay (R2.5, R2.6)
 - [ ] Build a sanitized realistic demo dataset (blocked tracker domains and timing only, no client names or personal allowed domains); done before the Phase 6 deploy (R2)
 
