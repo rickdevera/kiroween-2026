@@ -8,6 +8,59 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There is one entry per execution uuid, newest first, dated from that uuid's source commit.
 
+## [081bbb20] - Unreleased
+
+Source commit not yet recorded. This entry also covers the Phase 5d layout work from uuid 81a5e5b8.
+
+### Added
+
+- Full-screen map. The board fills the viewport and is cropped to cover, centered. Pointer positions are mapped back to canvas coordinates. New pure module `src/client/board/fit.ts`.
+- Corner HUD. A button in the corner shows the DEFCON level and totals and opens the drawer. The canvas score and auto-defense lines are drawn at the visible top-left, below the button. New `src/client/status/hud.ts`, plus `boardLines` in `src/client/status/status.ts`.
+- Insight drawer. The insight panel is now a right-side drawer. It opens with the HUD button or the `i` key and closes with its Close button, `i` or Esc. Opening moves focus into the drawer, and closing returns focus to where it was (or to the canvas). The slide is off under reduced motion. New `src/client/insights/drawer.ts`. Details show when a list item is selected.
+- Crosshair with lock-on. The crosshair follows the pointer over the map. When the pointer is not over the map, arrow keys move it, and Space or Enter fires at it. It locks on to inbound blocked zombies within the hit radius, drawn as brackets with a center dot, a higher alpha and a heavier line (static under reduced motion). The normal cursor is hidden over the canvas only, and returns over the HUD, drawer and controls. New `src/client/board/crosshair.ts`.
+- Tests: `tests/client/board/fit.test.ts`, `tests/client/board/crosshair.test.ts`, `tests/client/insights/drawer.test.ts`, `tests/client/status/hud.test.ts`.
+
+### Changed
+
+- A click or tap on a zombie now only fires. It no longer selects the zombie, opens the drawer or moves focus. The select path (`setOnSelect`, the drawer `select` action and `showId` in the panel) is removed.
+- The canvas `aria-label` no longer says it selects a zombie.
+- `.kiro/steering/tech.md`: added the `REPLAY_FILE` row to the environment variables table.
+- `.kiro/specs/zwacs/tasks.md`: checked the Phase 5d full-screen map and layout rework lines.
+- Prettier reformatted `src/server/demo/source.ts`, `src/server/mapper/mapper.ts` and `src/server/types.ts` (whitespace only).
+
+### Known gaps
+
+- Not run in a browser: resize, pointer hand-off between map and HUD, cursor hiding, lock-on look, focus after a click, drawer open and close, and reduced motion. `npm test` (228 tests), `npm run lint` and `npm run build` pass.
+- With crop, the keyboard crosshair can sit in the cropped, off-screen part of the map.
+- `#controls` stays top right and is covered while the drawer is open.
+
+## [5c787b10] - Unreleased
+
+Source commit not yet recorded.
+
+### Added
+
+- Replay mode. Set `REPLAY_FILE=<path>` to play a local capture file (the `capture.jsonl` format written by capture mode) through the backend instead of the live or synthetic source. When `REPLAY_FILE` is set it takes precedence over the live and synthetic sources. The variable is listed, commented out, in `.env.example`.
+- Order and pacing. Records are sorted by `time` (records with equal times keep file order). The first event is emitted at once, then each later event is emitted after its original gap from the one before. Replay plays the file once and then stops. Records with `piholeStatus` set are dropped.
+- Startup errors. A missing, empty or all-malformed file prints a `[replay] <message>` line and exits with code 1. There is no fallback to the synthetic source.
+- Console output: one `[replay] Starting replay of <file>: <n> events.` line, then one `[replay]` line per event.
+- Replay never writes a capture file. `CAPTURE_MODE` is not read in replay mode.
+- New source `src/server/demo/replay.ts` and tests in `tests/server/demo/replay.test.ts`.
+
+### Known gaps
+
+- The browser does not yet get a replay label, and the "Replay mode" box in `tasks.md` stays unchecked. A later uuid adds the transport and the client label (R2.5).
+
+## [20d5bf0c] - Unreleased
+
+Source commit not yet recorded.
+
+### Added
+
+- Capture mode. Set `CAPTURE_MODE=true` to append each live query to `data/capture/capture.jsonl` (default `false`). Live mode only; demo mode never writes a capture file. Each line is one JSON record with `id`, `time`, `domain`, `client`, `status` and `piholeStatus`. Records whose `id` is already in the file are skipped, including after a restart. `data/capture/` is ignored in `.gitignore`.
+- With capture on, the per-event `[live]` console lines are replaced by one line per minute: `[capture] last minute: <n> new, <total> total`.
+- Capture summary script. `npm run capture:summary [-- path]` reads the capture file and prints the blocked and allowed ratio (overall and per local hour), status breakdown, peak queries per minute and per second, bursts, distinct blocked domains, top domains, top blocked domains, top clients and origin mapper coverage.
+
 ## [f4d63a0e] - 2026-11-16
 
 Source commit `862ca80`.
