@@ -81,6 +81,79 @@ describe("buildOrigins", () => {
   });
 });
 
+describe("buildOrigins city coordinates and table domains", () => {
+  const MAP: TrackerRadarEntityMap = {
+    "Apple Inc.": { properties: ["apple.com", "icloud.com"] },
+    "Amazon Technologies, Inc.": { properties: ["amazon.com"] },
+    "Blank City Co": { properties: ["blank.example"] },
+  };
+  const ROWS: CompanyRow[] = [
+    {
+      company: "Apple Inc.",
+      country: "US",
+      city: "Cupertino",
+      lat: 37.323,
+      lon: -122.03218,
+      domains: ["apple.com"],
+    },
+    {
+      company: "Amazon Technologies, Inc.",
+      country: "US",
+      city: "Seattle",
+      lat: 47.60621,
+      lon: -122.33207,
+    },
+    { company: "Blank City Co", country: "US", city: "" },
+    {
+      company: "LiveIntent",
+      country: "US",
+      city: "New York",
+      lat: 40.71427,
+      lon: -74.00597,
+      domains: ["liadm.com"],
+    },
+    { company: "No Country Co", country: "", domains: ["nocountry.example"] },
+  ];
+  it("uses the city coordinates over the country centroid", () => {
+    const out = buildOrigins(MAP, ROWS);
+    expect(out["apple.com"]).toEqual({
+      company: "Apple Inc.",
+      country: "US",
+      lat: 37.323,
+      lon: -122.03218,
+    });
+    expect(out["icloud.com"]).toMatchObject({ lat: 37.323, lon: -122.03218 });
+  });
+  it("falls back to the country centroid when the row has no city coordinates", () => {
+    const out = buildOrigins(MAP, ROWS);
+    expect(out["blank.example"]).toMatchObject({ lat: 37.09, lon: -95.713 });
+  });
+  it("gives two US companies different coordinates", () => {
+    const out = buildOrigins(MAP, ROWS);
+    const a = out["apple.com"];
+    const b = out["amazon.com"];
+    expect(a).toBeDefined();
+    expect(b).toBeDefined();
+    expect([a?.lat, a?.lon]).not.toEqual([b?.lat, b?.lon]);
+  });
+  it("emits a table-only domain that Tracker Radar lacks", () => {
+    const out = buildOrigins(MAP, ROWS);
+    expect(out["liadm.com"]).toEqual({
+      company: "LiveIntent",
+      country: "US",
+      lat: 40.71427,
+      lon: -74.00597,
+    });
+  });
+  it("emits nothing for a row without a country", () => {
+    const out = buildOrigins(MAP, ROWS);
+    expect(out["nocountry.example"]).toBeUndefined();
+  });
+  it("ignores non-finite or out-of-range city coordinates", () => {
+    const out = buildOrigins(MAP, [{ company: "Blank City Co", country: "US", lat: 999, lon: 0 }]);
+    expect(out["blank.example"]).toMatchObject({ lat: 37.09, lon: -95.713 });
+  });
+});
 describe("run", () => {
   let dir: string;
   let companiesPath: string;

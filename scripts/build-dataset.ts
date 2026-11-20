@@ -9,16 +9,20 @@
  * Dataset build script (one-time, bundled).
  *
  * Joins two inputs into data/origins.json:
- *   - data/company-countries.json: own curated table of { company, country, city }.
- *     `company` is the exact Tracker Radar entity key.
+ *   - data/company-countries.json: own curated table of
+ *     { company, country, city?, lat?, lon?, domains? }. For rows that join a
+ *     Tracker Radar entity, `company` is the exact entity key. Rows may also be
+ *     CSV-only companies whose `domains` are not in Tracker Radar.
  *   - DuckDuckGo Tracker Radar entity_map.json (fetched): entity key ->
  *     { aliases, properties: string[] of domains, displayName }.
  *
  * Output: a flat map  domain -> { company, country, lat, lon }.
  *
- * lat/lon are country centroids from the bundled lookup below. `city` is
- * carried in the curated table and is not used for coordinates.
- * Companies absent from the curated table are omitted, so their domains stay
+ * lat/lon come from the row's city coordinates (GeoNames, CC BY 4.0) when
+ * both are present, else from the country centroid in the lookup below. Each
+ * row's own `domains` are emitted directly, and win over the Tracker Radar
+ * join for the same domain. Tracker Radar properties of a row's entity are
+ * emitted with the same coordinates. Companies absent from the curated table are omitted, so their domains stay
  * unknown at runtime (R3.2). No queried domain is involved; the only network
  * call is the one Tracker Radar download.
  *
@@ -268,38 +272,61 @@ export interface DatasetEntry {
 // ---------------------------------------------------------------------------
 
 /**
- * Joins curated company rows with Tracker Radar entities by entity key.
- * Entities without a row, rows without a matching entity, and rows whose
- * country has no centroid are omitted. If a domain appears under two
- * entities, the first one in entity_map order wins.
+ * Builds the domain map from the curated rows and Tracker Radar entities.
+ * Rows without a country, or whose country has no centroid, are omitted.
+ * Coordinates are the row's city lat/lon when valid, else the country centroid.
+ * Each row's own `domains` are emitted first; then Tracker Radar properties of
+ * the entity whose key equals the row's company. If a domain appears twice,
+ * the first one wins.
  */
 export function buildOrigins(
   entityMap: TrackerRadarEntityMap,
   companies: CompanyRow[],
 ): Record<string, DatasetEntry> {
-  const byCompany = new Map<string, CompanyRow>();
+  const byCompany = new Map<
+    string,
+    { row: CompanyRow; country: string; lat: number; lon: number }
+  >();
   for (const row of companies) {
-    if (typeof row?.company === "string" && typeof row?.country === "string") {
-      byCompany.set(row.company, row);
-    }
+    if (typeof row?.company !== "string" || typeof row?.country !== "string") continue;
+    const country = row.country.toUpperCase();
+    const centroid = Object.hasOwn(COUNTRY_COORDS, country) ? COUNTRY_COORDS[country] : undefined;
+    if (!centroid) continue;
+    const hasCity =
+      typeof row.lat === "number" &&
+      typeof row.lon === "number" &&
+      Number.isFinite(row.lat) &&
+      Number.isFinite(row.lon) &&
+      Math.abs(row.lat) <= 90 &&
+      Math.abs(row.lon) <= 180;
+    byCompany.set(row.company, {
+      row,
+      country,
+      lat: hasCity ? (row.lat as number) : centroid.lat,
+      lon: hasCity ? (row.lon as number) : centroid.lon,
+    });
   }
   const out: Record<string, DatasetEntry> = {};
+  const emit = (
+    domain: unknown,
+    company: string,
+    v: { country: string; lat: number; lon: number },
+  ) => {
+    if (typeof domain !== "string" || domain.length === 0) return;
+    const key = domain.toLowerCase();
+    if (Object.hasOwn(out, key)) return;
+    out[key] = { company, country: v.country, lat: v.lat, lon: v.lon };
+  };
+  for (const [company, v] of byCompany) {
+    for (const domain of v.row.domains ?? []) emit(domain, company, v);
+  }
   for (const [entityKey, entity] of Object.entries(entityMap)) {
-    const row = byCompany.get(entityKey);
-    if (!row) continue;
-    const country = row.country.toUpperCase();
-    const coords = Object.hasOwn(COUNTRY_COORDS, country) ? COUNTRY_COORDS[country] : undefined;
-    if (!coords) continue;
-    for (const domain of entity.properties ?? []) {
-      if (typeof domain !== "string" || domain.length === 0) continue;
-      const key = domain.toLowerCase();
-      if (Object.hasOwn(out, key)) continue;
-      out[key] = { company: entityKey, country, lat: coords.lat, lon: coords.lon };
-    }
+    const v = byCompany.get(entityKey);
+    if (!v) continue;
+    for (const domain of entity.properties ?? []) emit(domain, entityKey, v);
   }
   return out;
 }
-
 // ---------------------------------------------------------------------------
 // Run (injectable so tests need no network)
 // ---------------------------------------------------------------------------

@@ -87,6 +87,10 @@ npm run dev:client
 
 Open `http://localhost:5173`. Demo mode starts automatically when `DEMO_MODE=true` or when no Pi-hole credentials are configured.
 
+## Credits
+
+- City coordinates: GeoNames (geonames.org), CC BY 4.0
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

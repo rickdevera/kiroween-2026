@@ -2,67 +2,141 @@
   {
     "company": "Apple Inc.",
     "country": "US",
-    "city": "Cupertino"
+    "city": "Cupertino",
+    "lat": 37.323,
+    "lon": -122.03218,
+    "domains": [
+      "apple.com",
+      "icloud.com"
+    ]
   },
   {
     "company": "Google LLC",
     "country": "US",
-    "city": "Mountain View"
+    "city": "Mountain View",
+    "lat": 37.38605,
+    "lon": -122.08385,
+    "domains": [
+      "google.com",
+      "googletagmanager.com",
+      "google-analytics.com",
+      "googleadservices.com",
+      "doubleclick.net",
+      "googlesyndication.com",
+      "googleapis.com",
+      "app-measurement.com",
+      "gvt2.com"
+    ]
   },
   {
     "company": "New Relic",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "nr-data.net",
+      "newrelic.com"
+    ]
   },
   {
     "company": "Yahoo Inc.",
     "country": "US",
-    "city": ""
+    "city": "",
+    "domains": [
+      "yahoo.com"
+    ]
   },
   {
     "company": "Pendo.io, Inc.",
     "country": "US",
-    "city": "Raleigh"
+    "city": "Raleigh",
+    "lat": 35.7721,
+    "lon": -78.63861,
+    "domains": [
+      "pendo.io"
+    ]
   },
   {
     "company": "The Trade Desk Inc",
     "country": "US",
-    "city": "Ventura"
+    "city": "Ventura",
+    "lat": 34.27834,
+    "lon": -119.29317,
+    "domains": [
+      "adsrvr.org"
+    ]
   },
   {
     "company": "Attentive Mobile",
     "country": "US",
-    "city": "New York"
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "attn.tv"
+    ]
   },
   {
     "company": "Pinterest, Inc.",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "pinterest.com"
+    ]
   },
   {
     "company": "Quantum Metric Inc.",
     "country": "US",
-    "city": "Colorado Springs"
+    "city": "Colorado Springs",
+    "lat": 38.83388,
+    "lon": -104.82136,
+    "domains": [
+      "quantummetric.com"
+    ]
   },
   {
     "company": "Optimizely, Inc.",
     "country": "US",
-    "city": ""
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "optimizely.com"
+    ]
   },
   {
     "company": "Wayfair, LLC",
     "country": "US",
-    "city": "Boston"
+    "city": "Boston",
+    "lat": 42.35843,
+    "lon": -71.05977,
+    "domains": [
+      "wayfair.com"
+    ]
   },
   {
     "company": "Microsoft Corporation",
     "country": "US",
-    "city": "Redmond"
+    "city": "Redmond",
+    "lat": 47.67399,
+    "lon": -122.12151,
+    "domains": [
+      "bing.com",
+      "linkedin.com"
+    ]
   },
   {
     "company": "Taboola, Inc.",
     "country": "US",
-    "city": "New York"
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "taboola.com"
+    ]
   },
   {
     "company": "ByteDance Ltd.",
@@ -72,57 +146,116 @@
   {
     "company": "Snap Inc.",
     "country": "US",
-    "city": "Santa Monica"
+    "city": "Santa Monica",
+    "lat": 34.01949,
+    "lon": -118.49138,
+    "domains": [
+      "snapchat.com"
+    ]
   },
   {
     "company": "Twitter, Inc.",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "ads-twitter.com"
+    ]
   },
   {
     "company": "LiveRamp Holdings, Inc.",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "rlcdn.com"
+    ]
   },
   {
     "company": "Tapad, Inc.",
     "country": "US",
-    "city": "New York"
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "tapad.com"
+    ]
   },
   {
     "company": "Salesforce.com, Inc.",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "cquotient.com",
+      "igodigital.com"
+    ]
   },
   {
     "company": "Amazon Technologies, Inc.",
     "country": "US",
-    "city": "Seattle"
+    "city": "Seattle",
+    "lat": 47.60621,
+    "lon": -122.33207,
+    "domains": [
+      "amazon-adsystem.com",
+      "amazon.com"
+    ]
   },
   {
     "company": "OneTrust LLC",
     "country": "US",
-    "city": "Atlanta"
+    "city": "Atlanta",
+    "lat": 33.749,
+    "lon": -84.38798,
+    "domains": [
+      "cookielaw.org"
+    ]
   },
   {
     "company": "Datadog, Inc.",
     "country": "US",
-    "city": "New York"
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "datadoghq.com",
+      "browser-intake-datadoghq.com"
+    ]
   },
   {
     "company": "Cloudflare, Inc.",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "cloudflareinsights.com"
+    ]
   },
   {
     "company": "Tealium Inc.",
     "country": "US",
-    "city": "San Diego"
+    "city": "San Diego",
+    "lat": 32.71571,
+    "lon": -117.16472,
+    "domains": [
+      "tealiumiq.com",
+      "tiqcdn.com"
+    ]
   },
   {
     "company": "Mixpanel, Inc.",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "mixpanel.com"
+    ]
   },
   {
     "company": "Silver Lake Technology Management, L.L.C.",
@@ -132,42 +265,82 @@
   {
     "company": "Kochava",
     "country": "US",
-    "city": "Sandpoint"
+    "city": "Sandpoint",
+    "lat": 48.27659,
+    "lon": -116.55325,
+    "domains": [
+      "kochava.com"
+    ]
   },
   {
     "company": "mParticle, Inc",
     "country": "US",
-    "city": "New York"
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "mparticle.com"
+    ]
   },
   {
     "company": "Branch Metrics, Inc.",
     "country": "US",
-    "city": ""
+    "city": "Redwood City",
+    "lat": 37.48522,
+    "lon": -122.23635,
+    "domains": [
+      "branch.io"
+    ]
   },
   {
     "company": "Klaviyo",
     "country": "US",
-    "city": "Boston"
+    "city": "Boston",
+    "lat": 42.35843,
+    "lon": -71.05977,
+    "domains": [
+      "klaviyo.com"
+    ]
   },
   {
     "company": "Braze, Inc.",
     "country": "US",
-    "city": "New York"
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "braze.com"
+    ]
   },
   {
     "company": "Urban Airship, Inc.",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 45.52345,
+    "lon": -122.67621,
+    "domains": [
+      "urbanairship.com"
+    ]
   },
   {
     "company": "Amplitude",
     "country": "US",
-    "city": "San Francisco"
+    "city": "San Francisco",
+    "lat": 37.77493,
+    "lon": -122.41942,
+    "domains": [
+      "amplitude.com"
+    ]
   },
   {
     "company": "Integral Ad Science, Inc.",
     "country": "US",
-    "city": "New York"
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "adsafeprotected.com"
+    ]
   },
   {
     "company": "RELX Group",
@@ -233,5 +406,90 @@
     "company": "RhythmOne",
     "country": "US",
     "city": "San Francisco"
+  },
+  {
+    "company": "Xandr (Microsoft)",
+    "country": "US",
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "adnxs.com",
+      "adnxs-simple.com"
+    ]
+  },
+  {
+    "company": "LiveIntent",
+    "country": "US",
+    "city": "New York",
+    "lat": 40.71427,
+    "lon": -74.00597,
+    "domains": [
+      "liadm.com"
+    ]
+  },
+  {
+    "company": "iSpot.tv",
+    "country": "US",
+    "city": "Seattle",
+    "lat": 47.60621,
+    "lon": -122.33207,
+    "domains": [
+      "ispot.tv"
+    ]
+  },
+  {
+    "company": "Impact",
+    "country": "US",
+    "city": "Santa Barbara",
+    "lat": 34.42083,
+    "lon": -119.69819,
+    "domains": [
+      "impactradius-event.com"
+    ]
+  },
+  {
+    "company": "Clickagy",
+    "country": "US",
+    "city": "",
+    "domains": [
+      "clickagy.com"
+    ]
+  },
+  {
+    "company": "Qualtrics",
+    "country": "US",
+    "city": "Provo",
+    "lat": 40.23384,
+    "lon": -111.65853,
+    "domains": [
+      "qualtrics.com"
+    ]
+  },
+  {
+    "company": "CJ Affiliate",
+    "country": "US",
+    "city": "Santa Barbara",
+    "lat": 34.42083,
+    "lon": -119.69819,
+    "domains": [
+      "emjcd.com"
+    ]
+  },
+  {
+    "company": "Sprig",
+    "country": "US",
+    "city": "",
+    "domains": [
+      "sprig.com"
+    ]
+  },
+  {
+    "company": "Apptentive",
+    "country": "US",
+    "city": "",
+    "domains": [
+      "apptentive.com"
+    ]
   }
 ]
