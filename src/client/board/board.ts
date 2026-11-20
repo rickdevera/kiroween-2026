@@ -13,7 +13,6 @@ import { resolveHighContrast, resolveReducedMotion } from "../settings/prefs.js"
 import type { Point } from "./projection.js";
 import {
   drawCrosshair,
-  drawHorde,
   drawHouse,
   drawHud,
   drawMissile,
@@ -94,11 +93,10 @@ export async function createBoard(
         canvas.width,
         canvas.height,
         resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false),
-        faces?.imageFor(o.domain),
+        faces?.imageFor(o.faceIndex),
         hc,
       );
     drawHouse(ctx, canvas.width, canvas.height);
-    drawHorde(ctx, state.horde, canvas.width, canvas.height, state.active.length);
     for (const m of state.missiles) drawMissile(ctx, m);
     const reduced = resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false);
     const source = crosshairSource({ pointerOverMap, pointerOverUi, canvasFocused: focused });

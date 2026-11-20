@@ -35,8 +35,10 @@ export interface FlyingObject {
   id: string;
   status: "blocked" | "allowed";
   origin: LatLon;
-  /** Normalized domain of the query, when the event carried one. Used only to pick a face. */
+  /** Normalized domain of the query, when the event carried one. */
   domain?: string;
+  /** Position in the face cycle, for a zombie. The face is manifest[faceIndex % manifest size]. */
+  faceIndex?: number;
   /** Milliseconds elapsed along the flight path. Frozen once a zombie is shot or detonated. */
   elapsed: number;
   /** Total flight time in milliseconds. */
@@ -75,24 +77,33 @@ export interface BoardState {
   rand: () => number;
   /** Milliseconds since auto-defense last fired. */
   autoElapsedMs: number;
+  /** Sampled events waiting for a free slot of their own kind. Never longer than that kind's cap. */
   queue: BoardEvent[];
-  /** Events aggregated into the horde marker, not individually shown. */
-  horde: number;
-  /** Events that finished animating or dissolved from the horde. */
+  /** Events that finished animating. */
   finished: number;
-  /** Events ever pushed. */
+  /** Events counted at a kind's cap and not drawn (sampled out, or no room to wait). */
+  skipped: number;
+  /** Events ever pushed. Always active + queue + finished + skipped. */
   pushed: number;
+  /** Blocked events that arrived while zombies were at the cap. Drives 1-in-N sampling. */
+  zombieOverflow: number;
+  /** Allowed events that arrived while arcs were at the cap. Drives 1-in-N sampling. */
+  allowedOverflow: number;
+  /** Zombies drawn so far. Cycles the face manifest in order. */
+  faceSeq: number;
 }
 
 export interface BoardConfig {
-  /** Max individually visible flying objects. */
-  cap: number;
-  /** Max events waiting; older extras beyond this join the horde. */
-  queueMax: number;
+  /** Max zombies on screen. */
+  zombieCap: number;
+  /** Max allowed arcs on screen. Separate from the zombie cap. */
+  allowedCap: number;
+  /** At the zombie cap, draw 1 in this many further blocked events. */
+  zombieSampleEvery: number;
+  /** At the arc cap, draw 1 in this many further allowed events. */
+  allowedSampleEvery: number;
   /** Flight time for blocked zombies (ms). */
   blockedDurationMs: number;
   /** Flight time for allowed arcs (ms). */
   allowedDurationMs: number;
-  /** Horde members dissolved per second when there is spare capacity. */
-  hordeDrainPerSec: number;
 }

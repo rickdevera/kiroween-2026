@@ -4,6 +4,7 @@
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
 
+import { DEFCON_1_FLOOR, DEFCON_2_FLOOR, DEFCON_3_FLOOR, DEFCON_4_FLOOR } from "../tuning.js";
 /** Rolling window length in milliseconds. */
 export const WINDOW_MS = 60_000;
 
@@ -14,10 +15,10 @@ export type Defcon = 1 | 2 | 3 | 4 | 5;
  * A level applies when blockRate >= its floor and below the next one.
  */
 const DEFCON_FLOORS: readonly { level: Defcon; floor: number }[] = [
-  { level: 1, floor: 0.8 },
-  { level: 2, floor: 0.6 },
-  { level: 3, floor: 0.4 },
-  { level: 4, floor: 0.2 },
+  { level: 1, floor: DEFCON_1_FLOOR },
+  { level: 2, floor: DEFCON_2_FLOOR },
+  { level: 3, floor: DEFCON_3_FLOOR },
+  { level: 4, floor: DEFCON_4_FLOOR },
   { level: 5, floor: 0 },
 ];
 

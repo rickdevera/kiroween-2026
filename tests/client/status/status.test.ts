@@ -31,6 +31,18 @@ describe("DEFCON", () => {
       ),
     );
   });
+  it("uses the tuned floors: 5 below 0.10, 4 at 0.10, 3 at 0.20, 2 at 0.30, 1 at 0.50", () => {
+    expect(defconFor(0)).toBe(5);
+    expect(defconFor(0.099)).toBe(5);
+    expect(defconFor(0.1)).toBe(4);
+    expect(defconFor(0.199)).toBe(4);
+    expect(defconFor(0.2)).toBe(3);
+    expect(defconFor(0.299)).toBe(3);
+    expect(defconFor(0.3)).toBe(2);
+    expect(defconFor(0.499)).toBe(2);
+    expect(defconFor(0.5)).toBe(1);
+    expect(defconFor(1)).toBe(1);
+  });
   it("always returns a level from 1 to 5, even for bad input", () => {
     for (const r of [NaN, -3, 7, Infinity]) {
       const d = defconFor(r);

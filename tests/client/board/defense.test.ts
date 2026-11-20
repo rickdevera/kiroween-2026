@@ -34,11 +34,12 @@ import type { BoardConfig, BoardEvent, BoardState } from "../../../src/client/bo
 const W = 1280;
 const H = 640;
 const cfg: BoardConfig = {
-  cap: 50,
-  queueMax: 500,
+  zombieCap: 500,
+  allowedCap: 500,
+  zombieSampleEvery: 1,
+  allowedSampleEvery: 1,
   blockedDurationMs: 4000,
   allowedDurationMs: 2000,
-  hordeDrainPerSec: 10,
 };
 const ev = (i: number, status: BoardEvent["status"] = "blocked"): BoardEvent => ({
   id: "e" + i,
@@ -309,14 +310,14 @@ function run(actions: readonly Action[], auto: boolean, withFire: boolean, seed:
   return { s, status, clock, blockedPushed };
 }
 describe("end states (property)", () => {
-  // Up to 80 pushes never overflow queueMax (500), so the horde stays empty and counts are exact.
+  // Up to 80 pushes never reach the caps (500), so nothing is sampled out and counts are exact.
   it("every zombie ends shot or detonated, exactly once, never breached", () => {
     fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 80 }), fc.boolean(), (actions, auto) => {
         const { s, blockedPushed } = run(actions, auto, true, 7);
         for (let i = 0; i < 400; i++) stepBoth(s, 100, auto);
         return (
-          s.horde === 0 &&
+          s.skipped === 0 &&
           s.active.length === 0 &&
           s.queue.length === 0 &&
           !("breached" in s) &&
@@ -332,7 +333,7 @@ describe("end states (property)", () => {
         const inPlay =
           s.active.filter((o) => o.status === "blocked" && o.state === "inbound").length +
           s.queue.filter((e) => e.status === "blocked").length;
-        return s.horde === 0 && s.shot + s.detonated + inPlay === blockedPushed;
+        return s.skipped === 0 && s.shot + s.detonated + inPlay === blockedPushed;
       }),
     );
   });

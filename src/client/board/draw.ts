@@ -8,7 +8,6 @@ import type { Topology, GeometryCollection } from "topojson-specification";
 import { zombiePosition } from "./defense.js";
 import { EXPLOSION_DURATION_MS } from "./defenseConfig.js";
 import { arcPoint, project, HOUSE_LOCATION } from "./projection.js";
-import { hordeSampleCount, hordeSlot } from "./horde.js";
 import { crosshairLook, lockPulse } from "./crosshair.js";
 import type { FaceImage } from "../faces/faces.js";
 import type { Point } from "./projection.js";
@@ -290,7 +289,7 @@ export function drawObject(
       else ctx.lineTo(p.x, p.y);
     }
     ctx.stroke();
-    // Default face (the drawn cartoon head) when there is no loaded image for this domain.
+    // Default face (the drawn cartoon head) when there is no loaded image for this face.
     if (face) drawFace(ctx, face, head.x, head.y);
     else drawZombie(ctx, head.x, head.y, 7);
   } else {
@@ -306,31 +305,6 @@ export function drawObject(
   }
 }
 
-/**
- * Horde: a sample of small heads beside the house, with the full count as text. The sample is
- * for drawing only. The count is the real total, so no event is lost.
- */
-export function drawHorde(
-  ctx: CanvasRenderingContext2D,
-  count: number,
-  w: number,
-  h: number,
-  visible = 0,
-): void {
-  if (count <= 0) return;
-  const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
-  const x = house.x - 60;
-  const y = house.y - 30;
-  const n = hordeSampleCount(count, visible);
-  for (let i = 0; i < n; i++) {
-    const s = hordeSlot(i);
-    drawZombie(ctx, x + s.dx, y + s.dy, 6);
-  }
-  ctx.fillStyle = PHOSPHOR;
-  ctx.font = "bold 14px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText("HORDE x" + count, x, y + 28);
-}
 /** Missile: a short bright streak from the house toward its target. */
 export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
   const t = Math.min(1, m.elapsed / m.duration);

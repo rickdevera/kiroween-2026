@@ -1,0 +1,27 @@
+/**
+ * Copyright (c) 2025 Richard Devera. All rights reserved.
+ * This file is part of kiroween-2026, a proprietary software product.
+ * Unauthorized copying, distribution, or modification is strictly prohibited.
+ */
+/**
+ * Real-data tuning, in one place. Source: data/capture/capture.jsonl (121021 events over 48.6 h,
+ * 13246 blocked, 107775 allowed), as summarised in docs/execution/packet-lead-7ecfdbf4.md.
+ */
+
+/** DEFCON 4 from 0.10: the 60 s block rate median is 0.074 and p75 is 0.133; 62.8% of events sit below. */
+export const DEFCON_4_FLOOR = 0.1;
+/** DEFCON 3 from 0.20: 14.7% of events are at or above 0.20 (about p85); hourly peaks of 18-20% sit here. */
+export const DEFCON_3_FLOOR = 0.2;
+/** DEFCON 2 from 0.30: 8.7% of events are at or above 0.30 (about p91). */
+export const DEFCON_2_FLOOR = 0.3;
+/** DEFCON 1 from 0.50: 1.8% of events (about p98); the observed maximum is 0.736. */
+export const DEFCON_1_FLOOR = 0.5;
+
+/** Zombie cap 40: zombie life is about 2.6-3.65 s, so 40 sustains about 13 per second; blocked p99 is 32 per 1 s, max 53. */
+export const ZOMBIE_CAP = 40;
+/** Allowed arc cap 10: arc life is 2.5 s, so 10 sustains 4 per second; allowed p90 is 12 per 1 s, p99 55, max 764. */
+export const ALLOWED_ARC_CAP = 10;
+/** Once at the zombie cap, draw 1 in 4 further blocked events: the 53 per second peak / 4 = 13, the sustainable rate. */
+export const ZOMBIE_SAMPLE_EVERY = 4;
+/** Once at the arc cap, draw 1 in 10 further allowed events: the 55 per second p99 / 10 = 5.5 per second. */
+export const ALLOWED_SAMPLE_EVERY = 10;

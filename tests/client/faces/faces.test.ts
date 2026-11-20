@@ -7,12 +7,7 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  createFaceCache,
-  hashDomain,
-  parseManifest,
-  selectFace,
-} from "../../../src/client/faces/faces.js";
+import { createFaceCache, faceAt, parseManifest } from "../../../src/client/faces/faces.js";
 import type { FaceEntry, FaceImage } from "../../../src/client/faces/faces.js";
 
 const root = resolve(new URL(".", import.meta.url).pathname, "../../..");
@@ -45,57 +40,34 @@ describe("manifest", () => {
   });
 });
 
-describe("selectFace (R4.5-R4.7)", () => {
-  it("same domain gives the same face", () => {
-    fc.assert(
-      fc.property(fc.domain(), (d) => {
-        expect(selectFace(d, manifest)).toBe(selectFace(d, manifest));
-      }),
-    );
-  });
-  it("is stable across sessions: pinned hash values never change", () => {
-    expect(hashDomain("")).toBe(2166136261);
-    expect(hashDomain("example.com")).toBe(1125968678);
-    expect(hashDomain("doubleclick.net")).toBe(1783973645);
-  });
-  it("always returns an entry of the manifest, for any string and any manifest size", () => {
-    fc.assert(
-      fc.property(fc.string(), (d) => {
-        const face = selectFace(d, manifest);
-        expect(face).toBeDefined();
-        expect(manifest).toContain(face);
-      }),
-    );
+describe("faceAt (face cycling)", () => {
+  it("visits every face before repeating, in manifest order", () => {
     fc.assert(
       fc.property(
-        fc.string(),
         fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 1, maxLength: 30 }),
-        (d, ids) => {
+        fc.nat(1000),
+        (ids, start) => {
           const faces: FaceEntry[] = ids.map((id) => ({ id, file: id + ".png" }));
-          expect(faces).toContain(selectFace(d, faces));
+          const seen: string[] = [];
+          for (let i = 0; i < faces.length; i++) seen.push(faceAt(start + i, faces)?.id ?? "");
+          expect(new Set(seen).size).toBe(faces.length);
+          expect(faceAt(start + faces.length, faces)).toBe(faceAt(start, faces));
         },
       ),
     );
+    for (let i = 0; i < manifest.length; i++) expect(faceAt(i, manifest)).toBe(manifest[i]);
   });
-  it("spreads domains across the set (loose bound)", () => {
+  it("always returns an entry of the manifest", () => {
     fc.assert(
-      fc.property(fc.uniqueArray(fc.domain(), { minLength: 300, maxLength: 400 }), (domains) => {
-        const counts = new Map<string, number>();
-        for (const d of domains) {
-          const id = selectFace(d, manifest)?.id ?? "";
-          counts.set(id, (counts.get(id) ?? 0) + 1);
-        }
-        expect(counts.size).toBeGreaterThanOrEqual(Math.ceil(manifest.length / 2));
-        for (const n of counts.values()) expect(n).toBeLessThan(domains.length * 0.5);
+      fc.property(fc.integer({ min: -5, max: 100000 }), (i) => {
+        expect(manifest).toContain(faceAt(i, manifest));
       }),
-      { numRuns: 25 },
     );
   });
   it("returns undefined for an empty manifest", () => {
-    expect(selectFace("example.com", [])).toBeUndefined();
+    expect(faceAt(0, [])).toBeUndefined();
   });
 });
-
 describe("face cache (R4.8)", () => {
   const img = (tag: string): FaceImage => ({ width: 1, height: 1, tag }) as unknown as FaceImage;
   const faces: FaceEntry[] = [
@@ -109,15 +81,15 @@ describe("face cache (R4.8)", () => {
       return Promise.resolve(img(f));
     });
     await cache.preload();
-    const first = cache.imageFor("example.com");
+    const first = cache.imageFor(0);
     expect(first).toBeDefined();
-    expect(cache.imageFor("example.com")).toBe(first);
+    expect(cache.imageFor(0)).toBe(first);
     expect(loads.sort()).toEqual(["a.png", "b.png"]);
   });
   it("returns undefined before preload finishes, without waiting", () => {
     const cache = createFaceCache(faces, () => new Promise(() => undefined));
     void cache.preload();
-    expect(cache.imageFor("example.com")).toBeUndefined();
+    expect(cache.imageFor(0)).toBeUndefined();
   });
   it("falls back (undefined) when a face fails to load, and the others still work", async () => {
     const cache = createFaceCache(faces, (f) =>
@@ -125,10 +97,8 @@ describe("face cache (R4.8)", () => {
     );
     await expect(cache.preload()).resolves.toBeUndefined();
     const picked = new Map<string, boolean>();
-    for (let n = 0; n < 40; n++) {
-      const d = "site" + n + ".com";
-      const face = selectFace(d, faces);
-      picked.set(face?.id ?? "", cache.imageFor(d) !== undefined);
+    for (let n = 0; n < 4; n++) {
+      picked.set(faceAt(n, faces)?.id ?? "", cache.imageFor(n) !== undefined);
     }
     expect(picked.get("a")).toBe(false);
     expect(picked.get("b")).toBe(true);
@@ -137,6 +107,6 @@ describe("face cache (R4.8)", () => {
     const cache = createFaceCache([], () => Promise.resolve(img("x")));
     await cache.preload();
     expect(cache.imageFor(undefined)).toBeUndefined();
-    expect(cache.imageFor("example.com")).toBeUndefined();
+    expect(cache.imageFor(0)).toBeUndefined();
   });
 });

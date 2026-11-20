@@ -10,7 +10,7 @@ export interface FaceEntry {
 }
 
 /**
- * Parse manifest JSON. Drops malformed rows and duplicate ids so selectFace only ever returns a
+ * Parse manifest JSON. Drops malformed rows and duplicate ids so faceAt only ever returns a
  * well-formed entry. Returns an empty list for anything that is not a manifest.
  */
 export function parseManifest(raw: unknown): FaceEntry[] {
@@ -29,30 +29,14 @@ export function parseManifest(raw: unknown): FaceEntry[] {
 }
 
 /**
- * FNV-1a, 32 bit. Fixed constants and no seed, so the same string hashes the same in every
- * session and on every restart (R4.6). It never reads Math.random.
+ * Face for the nth zombie drawn: the manifest in order, then around again. A domain does not
+ * keep a face. Always an element of `faces`. Returns undefined only for an empty manifest.
  */
-export function hashDomain(domain: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < domain.length; i++) {
-    h ^= domain.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
-
-/**
- * Pick the face for a normalized domain: hash, then modulo the manifest size (R4.5, R4.6).
- * The result is always an element of `faces` (R4.7). Returns undefined only for an empty manifest.
- */
-export function selectFace(
-  normalizedDomain: string,
-  faces: readonly FaceEntry[],
-): FaceEntry | undefined {
+export function faceAt(index: number, faces: readonly FaceEntry[]): FaceEntry | undefined {
   if (faces.length === 0) return undefined;
-  return faces[hashDomain(normalizedDomain) % faces.length];
+  const i = Number.isFinite(index) ? Math.max(0, Math.floor(index)) : 0;
+  return faces[i % faces.length];
 }
-
 /** What a launch draws: a loaded image, or undefined to draw the default face. */
 export type FaceImage = CanvasImageSource & { width: number; height: number };
 
@@ -60,10 +44,10 @@ export interface FaceCache {
   /** Load every face once. Never rejects: a failed image is just left out of the cache. */
   preload: () => Promise<void>;
   /**
-   * Image for a domain, from the cache only. Undefined when the domain has no face, the image is
-   * still loading, or it failed to load. The caller then draws the default face. Never waits.
+   * Image for a zombie's place in the face cycle, from the cache only. Undefined when there is no
+   * index, the image is still loading, or it failed to load. The caller then draws the default face. Never waits.
    */
-  imageFor: (normalizedDomain: string | undefined) => FaceImage | undefined;
+  imageFor: (faceIndex: number | undefined) => FaceImage | undefined;
 }
 
 /**
@@ -87,9 +71,9 @@ export function createFaceCache(
         }),
       );
     },
-    imageFor: (domain) => {
-      if (domain === undefined) return undefined;
-      const face = selectFace(domain, faces);
+    imageFor: (index) => {
+      if (index === undefined) return undefined;
+      const face = faceAt(index, faces);
       return face ? images.get(face.id) : undefined;
     },
   };
