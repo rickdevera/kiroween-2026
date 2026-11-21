@@ -70,7 +70,7 @@ Flow: Simulator container --> Pi-hole (DNS) --> query log --> ZWACS (unchanged).
 - Pi-hole down: banner, keep last state, retry with backoff.
 - Bad credentials: clear message, no retry loop.
 - Burst of events: cap visible objects and draw a sample; totals stay exact; no summary marker.
-- Unknown domain: placed in the fallback region, shown as "unidentified".
+- Unknown domain: placed at one of 8 fixed land fallback points (see R3.2), picked by a 32-bit FNV-1a hash of the normalized domain modulo the list length, so the same domain always lands on the same point; shown as "unidentified" (`country` "Unknown", `confidence` "unknown"). The backend has its own small hash and does not import client code. The central-US point is excluded because it is where the house is.
 
 ## Privacy
 
@@ -81,7 +81,7 @@ Queried domains stay local. No external lookups per query. The password stays on
 Unit tests for the Pi-hole client (mock API), normalizer, mapper, and status engine. Property-based tests (PBT) for logic with clear invariants:
 
 - **Normalizer**: idempotent (normalize twice equals once); case-insensitive; trailing dot ignored.
-- **Mapper**: deterministic; always returns valid lat/lon (-90..90, -180..180) or the fallback; never throws on any string.
+- **Mapper**: deterministic; always returns valid lat/lon (-90..90, -180..180) or one of the fallback points; never throws on any string; an unknown result is always one of the listed fallback points, and across a few thousand generated domains every fallback point gets used. The default dataset path resolves with no env set (`ORIGINS_FILE` is an optional override), and a startup line reports the entry count and path, never a domain.
 - **Status engine**: DEFCON never gets calmer as block rate rises; totals equal blocked + allowed.
 - **Event ordering**: processing events in any order never loses or duplicates one.
 - **Game score**: never exceeds the blocked total; Pi-hole totals are identical whether or not the user fires at anything.

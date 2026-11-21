@@ -42,7 +42,7 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 **User story:** As a user, I want each zombie to come from a plausible place.
 
 1. WHEN a blocked domain is received, THE SYSTEM SHALL map it to an origin via a local dataset (domain to company to country).
-2. IF a domain has no mapping, THEN THE SYSTEM SHALL assign an "unknown" origin placed in a defined area of the map.
+2. IF a domain has no mapping, THEN THE SYSTEM SHALL assign an "unknown" origin on land, chosen from a fixed list of 8 fallback points by a deterministic hash of the normalized domain (32-bit FNV-1a, modulo the list length), computed in-process with no network call. The points are: North America 56.0, -106.0 (central Canada); South America -10.0, -55.0 (interior Brazil); Europe 51.0, 10.0 (Germany); Africa 8.0, 20.0 (Central Africa); Russia 60.0, 90.0 (Siberia); China 35.0, 103.0 (central China); India 22.0, 79.0 (central India); Oceania -25.0, 134.0 (central Australia). The origin keeps `country` "Unknown" and `confidence` "unknown", so it is shown as "unidentified". No fallback point SHALL be at or near the house (39.8, -98.6).
 3. THE SYSTEM SHALL return the same origin for the same domain every time.
 4. THE SYSTEM SHALL normalize domains (case, trailing dot, subdomains) before lookup.
 5. The origin SHALL always be a valid map coordinate.
