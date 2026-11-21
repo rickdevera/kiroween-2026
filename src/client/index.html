@@ -80,6 +80,23 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
         font-weight: bold;
         z-index: 2;
       }
+      #controls button {
+        padding: 3px 8px;
+        color: var(--text);
+        background: transparent;
+        border: 1px solid var(--line);
+        font: inherit;
+        cursor: pointer;
+      }
+      #controls button[aria-pressed="true"] {
+        color: var(--dim);
+        text-decoration: line-through;
+      }
+      #controls input[type="range"] {
+        width: 90px;
+        vertical-align: middle;
+        accent-color: var(--dim);
+      }
       /* Corner HUD: a button, always visible, opens the drawer. */
       #hud {
         position: absolute;
@@ -237,6 +254,12 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
         <label><input type="checkbox" id="auto-defense" /> Auto-defense</label>
         <label><input type="checkbox" id="high-contrast" /> High contrast</label>
         <label><input type="checkbox" id="reduced-motion" /> Reduced motion</label>
+        <button id="mute" type="button" aria-pressed="false">Sound: on</button>
+        <label
+          >Volume <input type="range" id="volume" min="0" max="100" step="1" value="80"
+        /></label>
+        <label><input type="checkbox" id="hum" /> Ambient hum</label>
+        <label><input type="checkbox" id="auto-detonation-sound" /> Auto-detonation sound</label>
       </fieldset>
     </main>
     <aside id="drawer" role="dialog" aria-label="Insights" tabindex="-1">

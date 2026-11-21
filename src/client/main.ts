@@ -3,6 +3,8 @@
  * This file is part of kiroween-2026, a proprietary software product.
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
+import { createAudio } from "./audio/audio.js";
+import { clampVolume } from "./settings/prefs.js";
 import { createBoard } from "./board/board.js";
 import { modeLabel, parseStreamMessage, streamUrl } from "./board/stream.js";
 import type { BoardEvent } from "./board/types.js";
@@ -69,8 +71,47 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
       applyDrawer("toggle");
     }
   });
+  // Sound (R8.8): the audio context is made on the first click, tap, or key press, not before.
+  const audio = createAudio();
+  const firstAction = ["pointerdown", "pointerup", "click", "keydown"] as const;
+  const onFirstAction = (): void => {
+    audio.start();
+    if (audio.isRunning())
+      for (const t of firstAction) window.removeEventListener(t, onFirstAction, true);
+  };
+  for (const t of firstAction) window.addEventListener(t, onFirstAction, true);
+  const muteBtn = document.getElementById("mute");
+  if (muteBtn) {
+    const paintMute = (): void => {
+      const muted = audio.getSettings().muted;
+      muteBtn.textContent = muted ? "Sound: off" : "Sound: on";
+      muteBtn.setAttribute("aria-pressed", String(muted));
+    };
+    muteBtn.addEventListener("click", () => {
+      audio.setMuted(!audio.getSettings().muted);
+      paintMute();
+    });
+    paintMute();
+  }
+  const volume = document.getElementById("volume");
+  if (volume instanceof HTMLInputElement) {
+    volume.value = String(Math.round(audio.getSettings().volume * 100));
+    volume.addEventListener("input", () =>
+      audio.setVolume(clampVolume(Number(volume.value) / 100, audio.getSettings().volume)),
+    );
+  }
+  const hum = document.getElementById("hum");
+  if (hum instanceof HTMLInputElement) {
+    hum.checked = audio.getSettings().hum;
+    hum.addEventListener("change", () => audio.setHum(hum.checked));
+  }
+  const autoSound = document.getElementById("auto-detonation-sound");
+  if (autoSound instanceof HTMLInputElement) {
+    autoSound.checked = audio.getSettings().autoDetonationSound;
+    autoSound.addEventListener("change", () => audio.setAutoDetonationSound(autoSound.checked));
+  }
   createBrowserFaceCache()
-    .then((faces) => createBoard(canvas, undefined, faces))
+    .then((faces) => createBoard(canvas, undefined, faces, audio))
     .then((board) => {
       if (hud) {
         const paint = (): void => {

@@ -25,6 +25,7 @@ Recorded demo data -----^                                  ^
 9. **Insight panel** - side drawer overlaying the full-screen map (top domains, companies, clients, plain-language summary, selected list item details). Opened and closed by a button or a key; never by clicking a zombie.
 10. **Settings** - Pi-hole URL/password, auto-detonation (on by default), motion, sound.
 11. **Compact HUD** - small corner overlay showing DEFCON and Pi-hole totals, always visible.
+12. **Sound module (optional)** - client-side Web Audio synthesis of the launch, explosion, intercept and ambient hum sounds. See "Sound" below.
 
 ## Data model
 
@@ -73,7 +74,7 @@ Flow: Simulator container --> Pi-hole (DNS) --> query log --> ZWACS (unchanged).
 
 ## Privacy
 
-Queried domains stay local. No external lookups per query. The password stays on the backend and is never sent to the browser.
+Queried domains stay local. No external lookups per query. The password stays on the backend and is never sent to the browser. The Sound module receives no domain names and makes no network requests.
 
 ## Testing strategy
 
@@ -116,3 +117,23 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, dem
 - Allowed arcs are thin, dim and pale white. Zombies are green and bright. Color is never the only cue: thickness and brightness also differ.
 - Reduced motion: explosions become a simple fade.
 - Crosshair: drawn on the canvas at the pointer position (or the keyboard-controlled position); it replaces the default cursor over the map only. Lock-on uses the same fixed hitbox as hit detection, so the crosshair and the shot always agree. Lock-on differs by shape and brightness, not color alone, and is static under reduced motion.
+
+## Sound (optional)
+
+- **Location:** a new client module, proposed as `src/client/audio/`. `structure.md` has no audio folder, so it needs a matching entry (and a mirrored `tests/client/audio/` if tests are added). Steering is not edited here.
+- **Engine:** Web Audio API only. Every sound is synthesized from noise and oscillators. No audio files, no samples, no network requests (R8.6, R8.7, R9.2).
+- **Start:** the audio context is created on the user's first click, tap, or key press and not before, to satisfy browser autoplay rules (R8.8). Sound is unmuted by default, so it plays from that first action unless the user mutes it (R8.4).
+- **Controls:** one mute control and one volume control act on a single master level. The ambient hum has its own on/off toggle, and a separate option turns on sound for auto-detonation (R8.16), on by default. The mute control is a button on the screen (R8.4).
+- **Interface:** narrow and event-based. The module can be told to start, to play one of the defined sounds by name, to set mute, volume, and the hum on or off. It is given no domain names, no events, and no zombie objects, only which sound to play.
+- **Overlap:** at most 5 sound effects play at once (R8.17).
+- **Connection:** the board game loop (component 7) calls the module when the user fires and when a user shot hits a zombie. Query arrivals and zombie launches make no sound. Auto-detonation makes sound only when its option is on. The module never imports from the board, and the board never reaches into the module's internals.
+
+| Game event | Sound |
+|---|---|
+| The user fires: primary mouse button pressed (R5.1) | Intercept (R8.11) |
+| The crosshair hits a target: a user missile reaches a zombie (R5.2) | Explosion (R8.10) |
+| A zombie auto-detonates in the perimeter band (R5.3, R5.4) | None, unless the auto-detonation sound option is on; then the Explosion; the option is on by default (R8.16) |
+| A query arrives, a zombie launches from its origin, or an allowed arc is drawn (R4.2, R4.3) | None (R8.15) |
+| None | Launch alone (R8.9) and Intercept + Explosion (R8.12) are created but not wired to any event |
+
+- **Reduced motion:** does not affect sound (R8.14).

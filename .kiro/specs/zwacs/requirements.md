@@ -89,12 +89,23 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 1. THE SYSTEM SHALL be fully playable with a single pointer/click input.
 2. THE SYSTEM SHALL support keyboard-only operation.
 3. THE SYSTEM SHALL provide high-contrast colors and a reduced-motion option in which explosions are a simple fade.
-4. WHERE sound exists (optional), THE SYSTEM SHALL provide mute and volume controls and default to muted.
+4. WHERE sound exists (optional), THE SYSTEM SHALL provide a mute control and a volume control, with the mute control as a button on the screen, and SHALL default to unmuted.
 5. THE SYSTEM SHALL let the drawer be opened and closed by keyboard (toggle key, Esc), and SHALL show it without animation under reduced motion.
+6. THE SYSTEM SHALL generate all sound in the browser with the Web Audio API, from synthesized noise and oscillators only (R9.2).
+7. THE SYSTEM SHALL NOT load audio files or third-party samples, SHALL make no network request for sound, and SHALL NOT pass any queried domain name to the audio code (R1.5).
+8. THE SYSTEM SHALL create the audio context only after the user's first click, tap, or key press, and SHALL stay silent until then. WHEN that first action occurs, THE SYSTEM SHALL start sound unless the user has muted it.
+9. THE SYSTEM SHALL provide a Launch sound: a 0.4 s noise whoosh in three bands (low roar, mid whoosh, reversed hiss), an 8 Hz shake for the first 0.2 s, and an echo that swells to a peak and then fades, about 2.8 s in all.10. THE SYSTEM SHALL provide an Explosion sound of about 2.5 s: a wide blast, a thunder roll, debris pops, and three deep cycling tones, with no drum-like thump. WHEN the crosshair hits a target (R5.2), THE SYSTEM SHALL play it.
+11. THE SYSTEM SHALL provide an Intercept sound: the Launch, then the Explosion with a glass-break and a sizzle at impact. WHEN the user fires (R5.1, primary mouse button pressed), THE SYSTEM SHALL play it.
+12. THE SYSTEM SHALL provide an Intercept + Explosion sound: the Intercept plus a second Explosion 0.5 s later. This sound and the standalone Launch (R8.9) SHALL be created but not wired to any game event.
+13. THE SYSTEM SHALL provide a looped ambient hum on A (55 Hz) with its octave and fifth, tuned exactly with no detuning, that swells over a 20 s cycle and changes tone over a 30 s cycle. The hum SHALL start with the first action (R8.8) and SHALL have its own on/off toggle.
+14. THE SYSTEM SHALL NOT change or silence sound because reduced motion is on; reduced motion applies to visuals only. Sound stops only when the user mutes it.
+15. THE SYSTEM SHALL play sound only for the user's own actions: the Intercept WHEN the user fires (R8.11) and the Explosion WHEN the crosshair hits a target, that is, a user missile reaches a zombie (R5.2; R8.10). THE SYSTEM SHALL NOT play any sound when a query arrives, when a zombie launches from its origin, or when an allowed arc is drawn (R4.2, R4.3), and SHALL NOT play sound for auto-detonation (R5.3, R5.4) unless the auto-detonation sound option is on (R8.16).
+16. THE SYSTEM SHALL provide an option to play sound when a zombie auto-detonates (R5.3, R5.4), playing the same Explosion a hit by clicking plays (R8.10, R8.15). The option SHALL default to on.
+17. THE SYSTEM SHALL NOT play more than 5 sound effects at once.
 
 ### R9. Theme
 1. THE SYSTEM SHALL use a green-phosphor command-center look with fun-spooky zombie art (original, not copied from any game or brand), with pale white reserved for allowed traffic.
-2. THE SYSTEM SHALL NOT use third-party trademarks, characters, or copyrighted audio.
+2. THE SYSTEM SHALL NOT use third-party trademarks, characters, or copyrighted audio. All audio SHALL be synthesized in the browser, with no audio files or samples (R8.6, R8.7).
 
 ### R10. Packaging
 1. THE REPO SHALL include an open-source license, install instructions, and a `.kiro` directory.

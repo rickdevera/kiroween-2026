@@ -4,7 +4,11 @@
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
 import { describe, it, expect } from "vitest";
-import { resolveHighContrast, resolveReducedMotion } from "../../../src/client/settings/prefs.js";
+import {
+  clampVolume,
+  resolveHighContrast,
+  resolveReducedMotion,
+} from "../../../src/client/settings/prefs.js";
 
 describe("resolveReducedMotion (R8.3)", () => {
   it("follows the OS preference when the user has not chosen", () => {
@@ -25,5 +29,16 @@ describe("resolveHighContrast (R8.3)", () => {
   it("lets the user's choice win", () => {
     expect(resolveHighContrast(false, true)).toBe(false);
     expect(resolveHighContrast(true, false)).toBe(true);
+  });
+});
+describe("clampVolume (R8.4)", () => {
+  it("keeps volume in [0,1]", () => {
+    expect(clampVolume(0.5, 0.9)).toBe(0.5);
+    expect(clampVolume(2, 0.9)).toBe(1);
+    expect(clampVolume(-2, 0.9)).toBe(0);
+  });
+  it("keeps the current volume for a non-number", () => {
+    expect(clampVolume(Number.NaN, 0.9)).toBe(0.9);
+    expect(clampVolume(Number.POSITIVE_INFINITY, 0.9)).toBe(0.9);
   });
 });

@@ -1,6 +1,6 @@
 # Tasks: ZWACS
 
-DRAFT. Order follows the core build first, hardware and sound last. About 20 days to the Dec 4, 2026 deadline.
+DRAFT. Order follows the core build first, sound before ship, hardware last. About 20 days to the Dec 4, 2026 deadline.
 
 ## Phase 0: Setup
 - [x] Create public GitHub repo with open-source license and README stub
@@ -63,6 +63,16 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [x] Full-screen map; compact corner HUD (small text) always showing DEFCON and totals; insight panel becomes a right-side drawer that overlays the map, opened and closed by a button or a key (Esc closes); clicking a zombie only fires a missile and does not open the drawer; no animation under reduced motion (R4.1, R6.4, R7.4, R8.5)
 - [x] Crosshair: follows the pointer over the map, lock-on over a zombie hitbox, keyboard-movable and fireable, normal cursor over HUD and drawer (R5.6, R5.7, R8.2)
 
+## Phase 5e: Sound
+- [x] Sound: client sound module in `src/client/audio/`; Web Audio context created on the first click, tap, or key press; synthesized only, no audio files or network requests; at most 5 sound effects at once (R8.6, R8.7, R8.8, R8.17, R9.2)
+- [ ] Sound: mute button on the screen and volume control, default unmuted (R8.4)
+- [x] Sound: Launch, created but not wired (R8.9)
+- [x] Sound: Explosion (R8.10)
+- [x] Sound: Intercept (launch, then explosion with glass-break and sizzle) and Intercept + Explosion (created but not wired) (R8.11, R8.12)
+- [x] Sound: ambient hum with its own on/off toggle (R8.13)
+- [x] Sound: option to play sound on auto-detonation, default on (R8.16)
+- [ ] Sound: wire the board game loop: Intercept when the user fires, Explosion when a user shot hits a zombie, no sound for query arrivals or zombie launches, Explosion on auto-detonation only when the option is on; confirm reduced motion does not change sound (R8.10, R8.11, R8.14, R8.15, R8.16)
+
 ## Phase 6: Ship
 - [ ] Deploy public demo (demo mode) (R2.3, R10.2)
 - [ ] README: install, run against Pi-hole, license notes (R10.1)
@@ -72,7 +82,6 @@ DRAFT. Order follows the core build first, hardware and sound last. About 20 day
 - [ ] Optional: blog post, social post (#KiroweenHackathon26 at the start)
 
 ## Optional stretch (only after Phase 6 is safe)
-- [ ] Sound effects (own synthesized audio; mute by default)
 - [ ] AtomS3 as mouse: tilt to pan, touch button to launch (H1)
 - [ ] AtomS3 HUD screen: DEFCON and zombie count (H2)
 - [ ] Atom Lite BLE sightings and LED status (H3)

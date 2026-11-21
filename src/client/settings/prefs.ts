@@ -15,3 +15,7 @@ export function resolveReducedMotion(userChoice: boolean | undefined, osPrefers:
 export function resolveHighContrast(userChoice: boolean | undefined, osPrefers: boolean): boolean {
   return userChoice ?? osPrefers;
 }
+/** Volume, kept in [0,1]. A value that is not a finite number leaves the current volume alone. */
+export function clampVolume(value: number, current: number): number {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : current;
+}

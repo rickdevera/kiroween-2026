@@ -20,11 +20,22 @@ import {
   landRings,
   renderBasemap,
 } from "./draw.js";
+import { playFrameSounds } from "./boardSound.js";
 import { createState, DEFAULT_CONFIG, enqueue, step } from "./queue.js";
 import { boardLines, createStatus, recordEvent, recordScore, snapshot } from "../status/status.js";
 import type { StatusSnapshot } from "../status/status.js";
 import { toCanvasPoint } from "./fit.js";
 import type { BoardConfig, BoardEvent } from "./types.js";
+
+/**
+ * What the board needs from a sound player. It names a sound and nothing else: no domain, event,
+ * or zombie object is ever passed (R1.5, R8.7). The audio module fits this shape.
+ */
+export interface BoardSound {
+  play: (name: "intercept" | "explosion") => void;
+  /** The module decides whether its auto-detonation option is on (R8.16). */
+  playAutoDetonation: () => void;
+}
 
 export interface Board {
   /** Feed an event to the board. */
@@ -45,6 +56,7 @@ export async function createBoard(
   canvas: HTMLCanvasElement,
   config: BoardConfig = DEFAULT_CONFIG,
   faces?: FaceCache,
+  sound?: BoardSound,
 ): Promise<Board> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D not available");
@@ -80,8 +92,12 @@ export async function createBoard(
     if (basemap.width !== canvas.width || basemap.height !== canvas.height) {
       basemap = renderBasemap(rings, canvas.width, canvas.height);
     }
+    const before = { score: state.score, shot: state.shot, detonated: state.detonated };
     step(state, dt, config);
     stepDefense(state, dt, canvas.width, canvas.height, auto);
+    // User hits play the Explosion. Auto-defense hits and auto-detonations go through the
+    // module's auto-detonation call (R8.15, R8.16).
+    if (sound) playFrameSounds(sound, before, state);
     recordScore(status, state.score - syncedScore);
     syncedScore = state.score;
     ctx.drawImage(basemap, 0, 0);
@@ -127,7 +143,7 @@ export async function createBoard(
   // Click or tap fires a missile at that point. Client-side only; no network call.
   /** Fire at a canvas point. A shot only fires; it does not select or open anything (R7.3). */
   const fireAt = (target: Point): void => {
-    fireMissile(state, target, canvas.width, canvas.height);
+    if (fireMissile(state, target, canvas.width, canvas.height)) sound?.play("intercept");
   };
   const pointToCanvas = (e: PointerEvent): Point | undefined => {
     const rect = canvas.getBoundingClientRect();
