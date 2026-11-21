@@ -106,6 +106,10 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 ### R9. Theme
 1. THE SYSTEM SHALL use a green-phosphor command-center look with fun-spooky zombie art (original, not copied from any game or brand), with pale white reserved for allowed traffic.
 2. THE SYSTEM SHALL NOT use third-party trademarks, characters, or copyrighted audio. All audio SHALL be synthesized in the browser, with no audio files or samples (R8.6, R8.7).
+3. THE SYSTEM SHALL draw high-contrast scanlines over the map layer only, below the crosshair, HUD and drawer. The overlay SHALL NOT intercept pointer input.
+4. WHEN the hum (R8.13) starts, THE SYSTEM SHALL start one slow rolling bar over the scanlines, with a sweep time equal to the hum cycle. Before the hum starts, only the static scanlines show. THE SYSTEM SHALL pause the bar while the hum is toggled off.
+5. WHEN a user missile reaches a zombie (R5.2) or a zombie auto-detonates (R5.3, R5.4), THE SYSTEM SHALL briefly surge the scanlines (darker lines, brighter bar, about 100 ms) with a one-to-two-frame brightness blip, at most once per minimum gap. The flicker SHALL play whether or not sound is muted and whether or not the auto-detonation sound option (R8.16) is on, and SHALL be lighter for auto-detonation.
+6. WHERE reduced motion is on, THE SYSTEM SHALL show static scanlines only, with no rolling bar, surge or blip.
 
 ### R10. Packaging
 1. THE REPO SHALL include an open-source license, install instructions, and a `.kiro` directory.

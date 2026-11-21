@@ -72,6 +72,8 @@ DRAFT. Order follows the core build first, sound before ship, hardware last. Abo
 - [x] Sound: ambient hum with its own on/off toggle (R8.13)
 - [x] Sound: option to play sound on auto-detonation, default on (R8.16)
 - [x] Sound: wire the board game loop: Intercept when the user fires, Explosion when a user shot hits a zombie, no sound for query arrivals or zombie launches, Explosion on auto-detonation only when the option is on; confirm reduced motion does not change sound (R8.10, R8.11, R8.14, R8.15, R8.16)
+- [x] Scanlines: high-contrast overlay on the map layer, rolling bar synced to the hum cycle, flicker on Explosion events, reduced-motion fallback (R9.3–R9.6)
+- [x] Sound: raise the ambient hum level by 2 dB (R8.13)
 
 ## Phase 6: Ship
 - [ ] Deploy public demo (demo mode) (R2.3, R10.2)

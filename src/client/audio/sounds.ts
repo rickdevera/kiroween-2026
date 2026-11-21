@@ -8,6 +8,7 @@
  * No audio file, no sample, no network request. These functions know a time and an output node.
  * They are given no domain, event, or zombie.
  */
+import { HUM_CYCLE_SECONDS } from "../scanlineConfig.js";
 export type SoundName = "launch" | "explosion" | "intercept" | "interceptExplosion";
 
 /** Everything a sound needs to build itself. */
@@ -254,8 +255,11 @@ export const PLAYERS: Record<SoundName, (kit: Kit, t: number) => void> = {
 
 /** Hum notes in Hz: A (55), its fifth (82.5) and its octave (110). Exact, no detuning (R8.13). */
 export const HUM_NOTES_HZ = [55, 82.5, 110] as const;
-/** Seconds for one swell of the hum, and for one change of its tone. */
-export const HUM_SWELL_S = 20;
+/**
+ * Seconds for one swell of the hum, and for one change of its tone. The swell reads the shared
+ * HUM_CYCLE_SECONDS, so the scanline rolling bar cannot drift from it (R9.4).
+ */
+export const HUM_SWELL_S = HUM_CYCLE_SECONDS;
 export const HUM_TONE_S = 30;
 
 /**

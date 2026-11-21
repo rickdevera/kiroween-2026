@@ -4,6 +4,7 @@
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
 import type { BoardSound } from "./board.js";
+import type { FlickerKind } from "./scanlines.js";
 /** The three counters the sound wiring reads. Counts only: no zombie, event, or domain. */
 export interface SoundCounts {
   score: number;
@@ -23,4 +24,16 @@ export function playFrameSounds(sound: BoardSound, before: SoundCounts, after: S
   const detonations = Math.max(0, after.detonated - before.detonated);
   for (let i = 0; i < userHits; i++) sound.play("explosion");
   for (let i = 0; i < autoHits + detonations; i++) sound.playAutoDetonation();
+}
+/**
+ * The scanline flicker for one frame, from the same counter rises that trigger the Explosion
+ * (R9.5). A user hit wins over an auto hit or auto-detonation in the same frame. It ignores mute
+ * and the auto-detonation sound option.
+ */
+export function frameFlicker(before: SoundCounts, after: SoundCounts): FlickerKind | null {
+  const userHits = Math.max(0, after.score - before.score);
+  if (userHits > 0) return "hit";
+  const autoHits = Math.max(0, after.shot - before.shot - userHits);
+  const detonations = Math.max(0, after.detonated - before.detonated);
+  return autoHits + detonations > 0 ? "auto" : null;
 }

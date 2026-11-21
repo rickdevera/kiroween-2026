@@ -28,6 +28,8 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   autoDetonationSound: true,
 };
 
+/** Ambient hum level: the earlier 0.504 raised by 2 dB of amplitude, about 0.6345 (R8.13). */
+export const HUM_LEVEL = 0.504 * 10 ** (2 / 20);
 export interface AudioModule {
   /**
    * Call from a user's first click, tap, or key press (R8.8). The first call creates the audio
@@ -45,6 +47,8 @@ export interface AudioModule {
   setHum: (on: boolean) => void;
   setAutoDetonationSound: (on: boolean) => void;
   getSettings: () => AudioSettings;
+  /** True once the hum has started (first action) and while its toggle is on. Mute does not change it. */
+  isHumPlaying: () => boolean;
 }
 
 function browserContext(): AudioContext | undefined {
@@ -66,7 +70,7 @@ export function createAudio(
     if (!ctx || !master || !hum) return;
     const now = ctx.currentTime;
     master.gain.setTargetAtTime(settings.muted ? 0 : settings.volume, now, 0.02);
-    hum.gain.setTargetAtTime(settings.hum ? 0.504 : 0, now, 0.3);
+    hum.gain.setTargetAtTime(settings.hum ? HUM_LEVEL : 0, now, 0.3);
   };
 
   const start = (): void => {
@@ -114,5 +118,6 @@ export function createAudio(
       settings.autoDetonationSound = on;
     },
     getSettings: () => ({ ...settings }),
+    isHumPlaying: () => hum !== undefined && settings.hum,
   };
 }

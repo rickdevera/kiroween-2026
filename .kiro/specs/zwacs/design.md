@@ -137,3 +137,12 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, dem
 | None | Launch alone (R8.9) and Intercept + Explosion (R8.12) are created but not wired to any event |
 
 - **Reduced motion:** does not affect sound (R8.14).
+
+## Scanlines
+
+- A single overlay element above the map and below the crosshair, HUD and drawer, using a repeating gradient, with `pointer-events: none` (R9.3).
+- Constants in one place: line spacing (about 3px), line opacity, `HUM_CYCLE_SECONDS` (20, the hum's swell cycle from R8.13, shared with the hum so bar and sound cannot drift apart), surge duration, minimum gap between flickers.
+- The bar starts with the hum and pauses when the hum is toggled off. Before the first action, only the static lines show (R9.4).
+- The flicker hooks into the same events that trigger the Explosion sound: a user missile reaching a zombie, and auto-detonation. It is independent of the mute control and of the auto-detonation sound option. Auto-detonation flickers are lighter than crosshair hits (R9.5).
+- Reduced motion: static scanlines only (R9.6).
+- No audio analysis. The visual follows the hum by a shared constant and a shared start, not by reading the audio.

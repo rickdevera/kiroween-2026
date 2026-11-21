@@ -20,7 +20,15 @@ import {
   landRings,
   renderBasemap,
 } from "./draw.js";
-import { playFrameSounds } from "./boardSound.js";
+import { frameFlicker, playFrameSounds } from "./boardSound.js";
+import {
+  createScanlines,
+  drawScanlines,
+  makeScanlinePattern,
+  scanlineLook,
+  stepBar,
+  triggerFlicker,
+} from "./scanlines.js";
 import { createState, DEFAULT_CONFIG, enqueue, step } from "./queue.js";
 import { boardLines, createStatus, recordEvent, recordScore, snapshot } from "../status/status.js";
 import type { StatusSnapshot } from "../status/status.js";
@@ -35,6 +43,8 @@ export interface BoardSound {
   play: (name: "intercept" | "explosion") => void;
   /** The module decides whether its auto-detonation option is on (R8.16). */
   playAutoDetonation: () => void;
+  /** True while the ambient hum plays: started by the first action and switched on (R8.13, R9.4). */
+  isHumPlaying?: () => boolean;
 }
 
 export interface Board {
@@ -83,6 +93,8 @@ export async function createBoard(
     typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-contrast: more)")
       : undefined;
+  const scan = createScanlines();
+  const scanPattern = makeScanlinePattern(ctx);
   let raf = 0;
   let last = performance.now();
 
@@ -98,6 +110,10 @@ export async function createBoard(
     // User hits play the Explosion. Auto-defense hits and auto-detonations go through the
     // module's auto-detonation call (R8.15, R8.16).
     if (sound) playFrameSounds(sound, before, state);
+    // The scanline flicker follows the same events, with or without sound (R9.5).
+    const flicker = frameFlicker(before, state);
+    if (flicker) triggerFlicker(scan, now, flicker);
+    stepBar(scan, dt, sound?.isHumPlaying?.() ?? false);
     recordScore(status, state.score - syncedScore);
     syncedScore = state.score;
     ctx.drawImage(basemap, 0, 0);
@@ -115,6 +131,8 @@ export async function createBoard(
     drawHouse(ctx, canvas.width, canvas.height);
     for (const m of state.missiles) drawMissile(ctx, m);
     const reduced = resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false);
+    // Scanlines over the map layer, below the crosshair and HUD (R9.3, R9.6).
+    drawScanlines(ctx, canvas.width, canvas.height, scanlineLook(scan, now, reduced), scanPattern);
     const source = crosshairSource({ pointerOverMap, pointerOverUi, canvasFocused: focused });
     if (source !== "none") {
       const locked = lockOn(
