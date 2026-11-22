@@ -16,7 +16,7 @@ Recorded demo data -----^                                  ^
 
 1. **Pi-hole client** - authenticates, polls recent queries since a timestamp, classifies blocked/allowed, handles errors and retry.
 2. **Query normalizer** - lowercases, strips trailing dots, resolves a registrable domain.
-3. **Origin mapper** - domain -> company -> country -> coordinates, with an "unknown" fallback. Pure function, no network calls per query.
+3. **Origin mapper** - domain -> company -> country -> coordinates, with an "unknown" fallback to 8 fixed land points (R3.2). Loads the dataset once from `ORIGINS_FILE` or `data/origins.json` at the repo root (R3.6) and prints a startup count-or-warning line (R3.7). Lookups are pure, with no network calls per query.
 4. **Event stream** - pushes new events to the browser (polling or server-sent events).
 5. **Demo source** - replays bundled synthetic data in the same event shape as the live source. A sibling **replay source** with the same interface replays a locally supplied capture file (path from an explicit env var, no default) in timestamp order at the original gaps. Raw captures stay local and gitignored.
 6. **Board renderer** - world map, house marker, arcs, zombies, missiles, explosions.
@@ -70,7 +70,7 @@ Flow: Simulator container --> Pi-hole (DNS) --> query log --> ZWACS (unchanged).
 - Pi-hole down: banner, keep last state, retry with backoff.
 - Bad credentials: clear message, no retry loop.
 - Burst of events: cap visible objects and draw a sample; totals stay exact; no summary marker.
-- Unknown domain: placed at one of 8 fixed land fallback points (see R3.2), picked by a 32-bit FNV-1a hash of the normalized domain modulo the list length, so the same domain always lands on the same point; shown as "unidentified" (`country` "Unknown", `confidence` "unknown"). The backend has its own small hash and does not import client code. The central-US point is excluded because it is where the house is.
+- Unknown domain: placed at one of 8 fixed land fallback points (see R3.2), picked by a 32-bit FNV-1a hash of the normalized domain modulo the list length, so the same domain always lands on the same point; shown as "unidentified" (`country` "Unknown", `confidence` "unknown"). The backend has its own small hash and does not import client code. No fallback point is placed in the central US, because the house is there and the zombie path would be almost zero length.
 
 ## Privacy
 

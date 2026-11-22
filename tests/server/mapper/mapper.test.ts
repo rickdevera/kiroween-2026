@@ -16,12 +16,16 @@
  *  5. Known lookup: a domain in the example file returns confidence 'known' with
  *     the correct company.
  *
+ * The startup load line (R3.6, R3.7) is tested with temp files and a console spy.
+ *
  * Tests use data/origins.json.example so they run without the full dataset build.
  */
 
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import * as fc from "fast-check";
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   DEFAULT_DATASET_PATH,
   FALLBACK_POINTS,
@@ -84,10 +88,11 @@ describe("fallback points (R3.2)", () => {
     ]);
   });
 
-  it("no fallback point is within 5 degrees of the house (39.8, -98.6)", () => {
+  it("each fallback point differs from the house (39.8, -98.6) by at least 10 degrees of lat or lon", () => {
     for (const p of FALLBACK_POINTS) {
-      const distance = Math.hypot(p.lat - 39.8, p.lon - -98.6);
-      expect(distance).toBeGreaterThan(5);
+      const dLat = Math.abs(p.lat - 39.8);
+      const dLon = Math.abs(p.lon - -98.6);
+      expect(dLat >= 10 || dLon >= 10).toBe(true);
     }
   });
 
@@ -192,11 +197,7 @@ const anyString = fc.oneof(
   // Long strings
   fc.string({ minLength: 500, maxLength: 2000 }),
   // SQL injection attempts
-  fc.constantFrom(
-    "'; DROP TABLE origins; --",
-    "1' OR '1'='1",
-    "<script>alert(1)</script>",
-  ),
+  fc.constantFrom("'; DROP TABLE origins; --", "1' OR '1'='1", "<script>alert(1)</script>"),
   // Random domain-ish strings
   fc
     .array(fc.stringMatching(/^[a-z]{1,15}$/), { minLength: 1, maxLength: 4 })
@@ -311,5 +312,127 @@ describe("mapDomain — property: known lookup", () => {
       expect(result.company).toBe(entry.company);
       expect(result.country).toBe(entry.country);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Startup load line (R3.6, R3.7)
+// ---------------------------------------------------------------------------
+
+describe("default dataset load line (R3.7)", () => {
+  const tempDirs: string[] = [];
+
+  /** Writes `content` to a temp file and returns its path. */
+  function tempFile(content: string): string {
+    const dir = mkdtempSync(join(tmpdir(), "zwacs-mapper-"));
+    tempDirs.push(dir);
+    const path = join(dir, "origins.json");
+    writeFileSync(path, content, "utf-8");
+    return path;
+  }
+
+  /**
+   * Imports a fresh copy of the mapper module with ORIGINS_FILE set, so the
+   * module-level dataset starts unloaded.
+   */
+  async function freshMapper(originsFile: string) {
+    vi.resetModules();
+    vi.stubEnv("ORIGINS_FILE", originsFile);
+    return import("../../../src/server/mapper/mapper.js");
+  }
+
+  /** The [mapper] lines printed to console.warn by the spy. */
+  function mapperLines(spy: ReturnType<typeof vi.spyOn>): string[] {
+    return spy.mock.calls
+      .map((args) => args.map(String).join(" "))
+      .filter((line) => line.startsWith("[mapper]"));
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("prints the entry count and the path on a good load", async () => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mapper = await freshMapper(EXAMPLE_PATH);
+    mapper.loadDefaultDataset();
+    const count = Object.keys(exampleDataset).length;
+    expect(mapperLines(spy)).toStrictEqual([
+      `[mapper] Loaded ${count} origin entries from ${EXAMPLE_PATH}`,
+    ]);
+  });
+
+  it("warns on 0 entries, suggests the fix, and maps every domain to a fallback point", async () => {
+    const path = tempFile("{}");
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mapper = await freshMapper(path);
+    mapper.loadDefaultDataset();
+    const lines = mapperLines(spy);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("WARNING");
+    expect(lines[0]).toContain("0 origin entries");
+    expect(lines[0]).toContain(path);
+    expect(lines[0]).toContain("npm run build:dataset");
+    expect(lines[0]).toContain("ORIGINS_FILE");
+    expect(lines[0]).toContain("Unknown domains will use the fallback points");
+    const result = mapper.mapDomain("doubleclick.net");
+    expect(result.confidence).toBe("unknown");
+    expect(isFallbackPoint(result.lat, result.lon)).toBe(true);
+  });
+
+  it("warns on a missing file, suggests the fix, and maps every domain to a fallback point", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "zwacs-mapper-")), "missing.json");
+    tempDirs.push(resolve(path, ".."));
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mapper = await freshMapper(path);
+    mapper.loadDefaultDataset();
+    const lines = mapperLines(spy);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("WARNING");
+    expect(lines[0]).toContain("Cannot read");
+    expect(lines[0]).toContain(path);
+    expect(lines[0]).toContain("npm run build:dataset");
+    expect(lines[0]).toContain("ORIGINS_FILE");
+    expect(lines[0]).toContain("Unknown domains will use the fallback points");
+    const result = mapper.mapDomain("doubleclick.net");
+    expect(result.confidence).toBe("unknown");
+    expect(isFallbackPoint(result.lat, result.lon)).toBe(true);
+  });
+
+  it("warns on a malformed file without echoing its content", async () => {
+    const path = tempFile('{"doubleclick.net": ');
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mapper = await freshMapper(path);
+    mapper.loadDefaultDataset();
+    const lines = mapperLines(spy);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("Cannot read");
+    expect(lines[0]).not.toContain("doubleclick.net");
+  });
+
+  it("never contains a domain name from the dataset", async () => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mapper = await freshMapper(EXAMPLE_PATH);
+    mapper.loadDefaultDataset();
+    for (const domain of Object.keys(exampleDataset)) mapper.mapDomain(domain);
+    const output = mapperLines(spy).join("\n");
+    expect(output).not.toBe("");
+    for (const domain of Object.keys(exampleDataset)) {
+      expect(output).not.toContain(domain);
+    }
+  });
+
+  it("prints exactly once across the startup load and repeated mapDomain calls", async () => {
+    const spy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mapper = await freshMapper(EXAMPLE_PATH);
+    mapper.loadDefaultDataset();
+    mapper.mapDomain("doubleclick.net");
+    mapper.mapDomain("not-in-dataset.example");
+    mapper.mapDomain("facebook.com");
+    mapper.loadDefaultDataset();
+    expect(mapperLines(spy)).toHaveLength(1);
+    expect(mapper.mapDomain("doubleclick.net").confidence).toBe("known");
   });
 });

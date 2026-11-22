@@ -17,10 +17,14 @@ import { DemoSource } from "./demo/source.js";
 import { ReplaySource, loadReplayEvents, ReplayFileError } from "./demo/replay.js";
 import { createEventStream, createEmitterSource, withMode } from "./stream/eventStream.js";
 import { CaptureWriter, DEFAULT_CAPTURE_PATH, MinuteSummary } from "./capture/capture.js";
+import { loadDefaultDataset } from "./mapper/mapper.js";
 
 const PIHOLE_URL = process.env["PIHOLE_URL"] ?? "";
 const PIHOLE_PASSWORD = process.env["PIHOLE_PASSWORD"] ?? "";
 const DEMO_MODE = process.env["DEMO_MODE"] === "true";
+
+// Load the origin dataset at startup in every mode, so its one line prints now (R3.7).
+loadDefaultDataset();
 
 const REPLAY_FILE = process.env["REPLAY_FILE"] ?? "";
 if (REPLAY_FILE) {

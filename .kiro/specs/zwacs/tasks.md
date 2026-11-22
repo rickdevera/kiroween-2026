@@ -75,6 +75,9 @@ DRAFT. Order follows the core build first, sound before ship, hardware last. Abo
 - [x] Scanlines: high-contrast overlay on the map layer, rolling bar synced to the hum cycle, flicker on Explosion events, reduced-motion fallback (R9.3–R9.6)
 - [x] Sound: raise the ambient hum level by 2 dB (R8.13)
 
+## Phase 5f: Mapper dataset fix
+- [ ] Mapper dataset load line: print the entry count and path, or a warning when the dataset has 0 entries or cannot be read; update the fallback-distance test to the 10-degree rule (R3.2, R3.6, R3.7)
+
 ## Phase 6: Ship
 - [ ] Deploy public demo (demo mode) (R2.3, R10.2)
 - [ ] README: install, run against Pi-hole, license notes (R10.1)

@@ -46,7 +46,8 @@ type OriginDataset = Record<string, DatasetEntry>;
 // ---------------------------------------------------------------------------
 /**
  * Land fallback points for unknown domains, in the order listed in R3.2.
- * None is at or near the house (39.8, -98.6).
+ * Each point differs from the house (39.8, -98.6) by at least 10 degrees of
+ * latitude or of longitude (either is enough), so no zombie path is near zero length.
  */
 export const FALLBACK_POINTS: ReadonlyArray<{ readonly lat: number; readonly lon: number }> = [
   { lat: 56.0, lon: -106.0 }, // North America (central Canada)
@@ -83,22 +84,51 @@ export function unknownOrigin(normalizedDomain: unknown): Origin {
 // Dataset loader
 // ---------------------------------------------------------------------------
 
+/** Result of reading a dataset file: the entries, and whether the file could be read. */
+interface DatasetRead {
+  dataset: OriginDataset;
+  readable: boolean;
+}
+
+/** Reads and parses the dataset file, reporting whether it could be read. */
+function readDataset(filePath: string): DatasetRead {
+  try {
+    const raw = readFileSync(filePath, "utf-8");
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return { dataset: {}, readable: false };
+    }
+    return { dataset: parsed as OriginDataset, readable: true };
+  } catch {
+    return { dataset: {}, readable: false };
+  }
+}
+
 /**
  * Loads and parses the origins dataset from the given file path.
  * Returns an empty object if the file is missing or malformed, so the mapper
  * can still run (every domain becomes 'unknown').
  */
 export function loadDataset(filePath: string): OriginDataset {
-  try {
-    const raw = readFileSync(filePath, "utf-8");
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed as OriginDataset;
-  } catch {
-    return {};
+  return readDataset(filePath).dataset;
+}
+
+/**
+ * The one startup line for a dataset load (R3.7). Built from the path and the
+ * entry count only, never from file content, so it holds no domain name.
+ */
+function datasetLoadLine(path: string, read: DatasetRead): string {
+  const count = Object.keys(read.dataset).length;
+  if (read.readable && count > 0) {
+    return `[mapper] Loaded ${count} origin entries from ${path}`;
   }
+  const problem = read.readable
+    ? `0 origin entries in ${path}.`
+    : `Cannot read the origin dataset at ${path} (missing, unreadable, or malformed).`;
+  return (
+    `[mapper] WARNING: ${problem} Run \`npm run build:dataset\` or set ORIGINS_FILE. ` +
+    "Unknown domains will use the fallback points."
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -121,14 +151,18 @@ export function resolveDatasetPath(env: NodeJS.ProcessEnv = process.env): string
 }
 
 let _defaultDataset: OriginDataset | undefined;
-function getDefaultDataset(): OriginDataset {
+
+/**
+ * Loads the default dataset (path from resolveDatasetPath, R3.6) and prints the
+ * one startup line (R3.7). Call this once when the server starts. Later calls,
+ * including those from mapDomain, return the loaded dataset and print nothing.
+ */
+export function loadDefaultDataset(): OriginDataset {
   if (_defaultDataset === undefined) {
     const path = resolveDatasetPath();
-    _defaultDataset = loadDataset(path);
-    // One startup line: entry count and path. Never a domain.
-    console.warn(
-      `[mapper] Loaded ${Object.keys(_defaultDataset).length} origin entries from ${path}`,
-    );
+    const read = readDataset(path);
+    _defaultDataset = read.dataset;
+    console.warn(datasetLoadLine(path, read));
   }
   return _defaultDataset;
 }
@@ -183,5 +217,5 @@ export function makeMapper(dataset: OriginDataset): (normalizedDomain: string) =
  * - lat is always in [-90, 90]; lon is always in [-180, 180].
  */
 export function mapDomain(normalizedDomain: string): Origin {
-  return makeMapper(getDefaultDataset())(normalizedDomain);
+  return makeMapper(loadDefaultDataset())(normalizedDomain);
 }
