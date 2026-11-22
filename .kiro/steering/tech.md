@@ -51,6 +51,7 @@ Both manual (click to fire) and auto-defense (toggle, default off) as per Decisi
 | `DEMO_MODE` | Set to `true` to force demo source regardless of Pi-hole config |
 | `PORT` | Backend HTTP port (default 3000) |
 | `REPLAY_FILE` | Path to a local capture file to replay. No default. Nothing is picked automatically |
+| `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root (R3.6) |
 
 ## No external lookups in the mapper
 
