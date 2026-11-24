@@ -8,6 +8,8 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
 
 ZWACS turns the DNS queries your Pi-hole blocks into a horde of cartoon zombies. Each one launches from its tracker company's home country and shambles toward your house. Your job is to shoot them down.
 
+For how the pieces fit together, see [architecture.md](architecture.md). For a short overview, see the [README](../README.md).
+
 There are three ways to run the board. Pick one.
 
 | Way | Needs a Pi-hole | Board label |
@@ -28,6 +30,8 @@ cp .env.example .env
 
 `npm run build:dataset` builds the local map of tracker-company locations and writes `data/origins.json`. Run it once after cloning.
 
+To load the dataset from somewhere else, set `ORIGINS_FILE` in `.env` to the file's path. It is optional. Without it, the backend reads `data/origins.json` at the repo root, whatever folder you start it from.
+
 All settings live in `.env`. The backend reads it when `npm run dev:server` starts, so restart the backend after you change it.
 
 ## Start the two processes
@@ -44,7 +48,19 @@ npm run dev:client
 
 Open the URL the frontend prints, typically `http://localhost:5173`.
 
-The backend listens on `PORT`, which defaults to `3000`. Change it by setting `PORT` in `.env`.
+The backend listens on `PORT`, which defaults to `3000`. Change it by setting `PORT` in `.env`. The board connects to the backend on port `3000`.
+
+### Check the dataset line
+
+In every way below, the backend's first line is about the origin dataset. When the dataset loads, it looks like this:
+
+```
+[mapper] Loaded <count> origin entries from <path>
+```
+
+If the file is missing, unreadable, or empty, the line starts with `[mapper] WARNING:` instead. It suggests running `npm run build:dataset` or setting `ORIGINS_FILE`. The board still runs, but every zombie comes from one of the 8 "unidentified" fallback points. The line never shows a domain name.
+
+### Which way runs
 
 The backend picks its data source when it starts, in this order:
 
@@ -109,6 +125,57 @@ Then start the two processes. The backend logs `Starting replay of <file>`, and 
 
 Replay wins over everything else. It ignores Pi-hole settings and `DEMO_MODE`, it never records a new capture, and it never falls back to synthetic zombies. If the file cannot be read, the backend prints an error and exits.
 
+### Build a new ORIGINS_FILE for a replay
+
+A capture can hold tracker domains that the origin dataset does not know. Those zombies come from the fallback points. To give them a real origin, add their companies to the curated table, rebuild, and point `ORIGINS_FILE` at the result. Run these from the repo folder, in order:
+
+```bash
+# 1. See the blocked domains and how many the mapper already knows.
+#    Read the "Top blocked domains" list and the
+#    "Origin-mapper coverage of blocked domains" line at the end.
+npm run capture:summary -- data/capture/capture.jsonl
+
+# 2. Edit data/company-countries.json. Add a row for each missing company,
+#    or add the missing domains to an existing row (shape below).
+
+# 3. Rebuild the dataset. This always writes data/origins.json.
+npm run build:dataset
+
+# 4. Keep this dataset under its own name, then point ORIGINS_FILE at it.
+cp data/origins.json data/capture/origins-replay.json
+#    In .env:
+#    ORIGINS_FILE=data/capture/origins-replay.json
+
+# 5. Check coverage again. This reads data/origins.json, which step 3 just wrote.
+npm run capture:summary -- data/capture/capture.jsonl
+
+# 6. Start the replay. The backend's first line should read
+#    [mapper] Loaded <count> origin entries from <path to origins-replay.json>
+REPLAY_FILE=data/capture/capture.jsonl npm run dev:server
+```
+
+Each row in `data/company-countries.json` has this shape. `city`, `lat`, and `lon` are optional. Without `lat` and `lon`, the build uses the country's centroid.
+
+```json
+{
+  "company": "<company name>",
+  "country": "<two-letter country code, for example US>",
+  "city": "<city>",
+  "lat": 0.0,
+  "lon": 0.0,
+  "domains": ["<registrable domain, for example example.com>"]
+}
+```
+
+What the scripts actually do:
+
+- `npm run build:dataset` always writes `data/origins.json`. It has no output option, so copy the file (step 4) before the next build overwrites it. It downloads the Tracker Radar entity map, and it fails without writing if the result has fewer than 100 entries.
+- `npm run capture:summary` always reads `data/origins.json` in the folder you run it from. It does not read `ORIGINS_FILE`. If that file is missing, it uses `data/origins.json.example` and coverage will be low.
+- `capture:summary` lists only the top 10 blocked domains. A capture can have more blocked domains than the list shows. The coverage line counts all of them.
+- The list shows full host names, such as `pagead2.googlesyndication.com`. The mapper looks up the registrable domain (`googlesyndication.com`), so put the registrable domain in `domains`.
+- `ORIGINS_FILE` is resolved against the folder you start the backend from. Start it from the repo folder.
+- `data/origins.json` and `data/capture/` are gitignored, so the copy in step 4 stays out of version control.
+
 ## Copy-paste examples
 
 Each example starts from the repo folder, and each uses two terminals. The first two commands (`npm install` and `npm run build:dataset`) only need to run once. Variables set on the command line apply to that run and take precedence over the same names in `.env`.
@@ -159,7 +226,7 @@ PIHOLE_URL=http://pi.hole PIHOLE_PASSWORD=your-app-password-here DEMO_MODE=false
 npm run dev:client
 ```
 
-Open `http://localhost:5173`. The board shows no source label. Use your own Pi-hole URL and app password. If `.env` sets `REPLAY_FILE`, remove that line first, because replay wins over live mode. To use a different backend port, add `PORT=3000` (or your number) to the Terminal 1 command.
+Open `http://localhost:5173`. The board shows no source label. Use your own Pi-hole URL and app password. If `.env` sets `REPLAY_FILE`, remove that line first, because replay wins over live mode. To set the backend port, add `PORT=3000` (or your number) to the Terminal 1 command. The board connects on port `3000`.
 
 ## Settings at a glance
 
@@ -171,3 +238,6 @@ Open `http://localhost:5173`. The board shows no source label. Use your own Pi-h
 | `PORT` | Backend port. Default `3000` |
 | `CAPTURE_MODE` | `true` records live queries. Live mode only |
 | `REPLAY_FILE` | Path to a capture file to replay |
+| `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root |
+
+For the components, the privacy boundary, and the datasets behind these settings, see [architecture.md](architecture.md).

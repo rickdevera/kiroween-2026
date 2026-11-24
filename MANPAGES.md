@@ -1,0 +1,456 @@
+<!--
+Copyright (c) 2025 Richard Devera. All rights reserved.
+This file is part of kiroween-2026, a proprietary software product.
+Unauthorized copying, distribution, or modification is strictly prohibited.
+-->
+
+# ZWACS manual pages
+
+Back to the [README](README.md).
+
+## Manual pages
+
+Paths are relative to the repo root. `npm run` starts every script from the repo root, so paths that a script resolves against the working directory land in the repo. Arguments go after `--`, as in `npm run capture:summary -- data/capture/capture.jsonl`.
+
+### dev:server
+
+**NAME**
+
+`dev:server` - start the ZWACS backend in watch mode
+
+**SYNOPSIS**
+
+```
+npm run dev:server
+```
+
+**DESCRIPTION**
+
+Runs `tsx watch --env-file-if-exists=.env src/server/index.ts`. Restarts when a source file changes. Loads `.env` when the file exists.
+
+At startup it loads the origin dataset and prints one line: `[mapper] Loaded <count> origin entries from <path>`, or a `[mapper] WARNING:` line when the dataset is missing, unreadable, or empty. It then picks one source:
+
+1. Replay, when `REPLAY_FILE` is set. Prints `[replay] Starting replay of <file>: <count> events.` Exits with status 1 if the file cannot be read. Never records a capture.
+2. Demo, when `DEMO_MODE=true` or `PIHOLE_URL` is empty. Prints `[server] Starting in DEMO MODE — no Pi-hole configured.` and emits one synthetic event per second.
+3. Live Pi-hole otherwise. Checks the app password, exits with status 1 if auth fails, then polls Pi-hole every 5 seconds starting from one minute ago.
+
+Events go to the browser over Server-Sent Events on `PORT`.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+- `PIHOLE_URL`: Pi-hole v6 base URL. Empty means demo mode.
+- `PIHOLE_PASSWORD`: Pi-hole app password. Stays on the backend.
+- `DEMO_MODE`: `true` forces demo mode.
+- `PORT`: HTTP port for the event stream. Default `3000`.
+- `CAPTURE_MODE`: `true` records live queries. Live mode only.
+- `REPLAY_FILE`: capture file to replay. No default.
+- `ORIGINS_FILE`: origin dataset path, resolved against the working directory. Default `data/origins.json`.
+
+**FILES**
+
+- `.env`: read when present.
+- `data/origins.json`, or the `ORIGINS_FILE` path: read at startup.
+- The `REPLAY_FILE` path: read in replay mode.
+- `data/capture/capture.jsonl`: appended to in live mode when `CAPTURE_MODE=true`. Events already in the file (same id) are not written again.
+
+**EXAMPLES**
+
+```bash
+# Live, demo, or replay, depending on .env
+npm run dev:server
+
+# Force demo mode for one run
+DEMO_MODE=true npm run dev:server
+
+# Replay a capture with its own origin dataset
+REPLAY_FILE=data/capture/capture.jsonl ORIGINS_FILE=data/capture/origins-replay.json npm run dev:server
+```
+
+### dev:client
+
+**NAME**
+
+`dev:client` - start the Vite dev server for the board
+
+**SYNOPSIS**
+
+```
+npm run dev:client
+```
+
+**DESCRIPTION**
+
+Runs `vite` with `vite.config.ts`, which sets the root to `src/client`. Open the URL Vite prints, typically `http://localhost:5173`. The board connects to the backend event stream on port `3000`. Start `dev:server` first.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+none
+
+**FILES**
+
+- `vite.config.ts`: read.
+- `src/client/`: served.
+
+**EXAMPLES**
+
+```bash
+npm run dev:client
+```
+
+### build
+
+**NAME**
+
+`build` - compile the backend and bundle the frontend
+
+**SYNOPSIS**
+
+```
+npm run build
+```
+
+**DESCRIPTION**
+
+Runs `tsc -p tsconfig.json && vite build`. `tsc` type-checks and compiles `src/` into `dist/`. If `tsc` fails, `vite build` does not run. `vite build` bundles `src/client` into `dist/client` and empties that folder first.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+none
+
+**FILES**
+
+- `tsconfig.json`, `vite.config.ts`: read.
+- `src/`: read.
+- `dist/`: written by `tsc`.
+- `dist/client/`: emptied, then written by `vite build`.
+
+**EXAMPLES**
+
+```bash
+npm run build
+```
+
+### build:dataset
+
+**NAME**
+
+`build:dataset` - build the origin dataset `data/origins.json`
+
+**SYNOPSIS**
+
+```
+npm run build:dataset
+```
+
+**DESCRIPTION**
+
+Runs `tsx scripts/build-dataset.ts`. Downloads the DuckDuckGo Tracker Radar entity map (the only network call, and no queried domain is part of it) and joins it with `data/company-countries.json`. Each row's own `domains` are written first, then the Tracker Radar domains of the entity whose key equals the row's `company`. When a domain appears twice, the first one wins. Coordinates come from the row's `lat` and `lon` when both are valid, else from a built-in country centroid. Rows whose country has no centroid are skipped.
+
+Prints `Wrote <count> entries to <path>` on success. Writes nothing and exits with status 1 when the result has fewer than 100 entries, when `data/company-countries.json` is missing, or when the download fails.
+
+The input and output paths are fixed. They resolve against the repo root, not the working directory. To keep a dataset under another name, copy `data/origins.json` and point `ORIGINS_FILE` at the copy.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+none
+
+**FILES**
+
+- `data/company-countries.json`: read.
+- `data/origins.json`: written, replacing any existing file.
+
+**EXAMPLES**
+
+```bash
+npm run build:dataset
+
+# Keep this build under its own name for a replay
+npm run build:dataset
+cp data/origins.json data/capture/origins-replay.json
+```
+
+### build:demo-dataset
+
+**NAME**
+
+`build:demo-dataset` - build the sanitized demo dataset from a capture file
+
+**SYNOPSIS**
+
+```
+npm run build:demo-dataset [-- [capture-file] [output-file] [--list]]
+```
+
+**DESCRIPTION**
+
+Runs `tsx scripts/build-demo-dataset.ts`. Reads a capture file and keeps only blocked queries whose registrable domain is known to the origin dataset. Each kept query is stored as its domain and a time offset. Clients and ids are dropped. Prints `Wrote <path>` and the counts kept and dropped by reason. Never prints capture lines. Makes no network call.
+
+Exits with status 1 when the capture file does not exist. When `data/origins.json` is missing, it prints a warning and uses `data/origins.json.example`, so almost every domain is dropped.
+
+**OPTIONS**
+
+- `capture-file`: first positional argument. Capture file to read, resolved against the working directory. Default `data/capture/capture.jsonl`.
+- `output-file`: second positional argument. File to write, resolved against the working directory. Default `data/demo-dataset.json`.
+- `--list`: also print each distinct kept domain, one per line, sorted.
+
+Any argument that starts with `--` is treated as a flag, not a path. `--list` is the only flag the script reads.
+
+**ENVIRONMENT**
+
+none. The script does not read `ORIGINS_FILE`.
+
+**FILES**
+
+- `data/capture/capture.jsonl`, or `capture-file`: read.
+- `data/origins.json`: read. Falls back to `data/origins.json.example`.
+- `data/demo-dataset.json`, or `output-file`: written. Parent folders are created.
+
+**EXAMPLES**
+
+```bash
+# Default capture file and output
+npm run build:demo-dataset
+
+# Review the kept domains
+npm run build:demo-dataset -- --list
+
+# Another capture file and output path
+npm run build:demo-dataset -- data/capture/capture-burst.jsonl data/demo-burst.json
+```
+
+### capture:summary
+
+**NAME**
+
+`capture:summary` - print statistics for a capture file
+
+**SYNOPSIS**
+
+```
+npm run capture:summary [-- [capture-file]]
+```
+
+**DESCRIPTION**
+
+Runs `tsx scripts/capture-summary.ts`. Prints, in order: total, blocked, and allowed counts; traffic per hour in local time; the status breakdown; peak rates per minute and per second; burst minutes; the count of distinct blocked domains; the top 10 domains, top 10 blocked domains, and top 10 clients; and an "Origin-mapper coverage of blocked domains" line. The top lists show full host names. The coverage line uses the registrable domain, as the mapper does. Makes no network call.
+
+Exits with status 1 when the capture file does not exist. When `data/origins.json` is missing, it prints a warning and uses `data/origins.json.example`, so coverage is low.
+
+**OPTIONS**
+
+- `capture-file`: first positional argument. Capture file to read, resolved against the working directory. Default `data/capture/capture.jsonl`.
+
+**ENVIRONMENT**
+
+none. The script always reads `data/origins.json` and does not read `ORIGINS_FILE`.
+
+**FILES**
+
+- `data/capture/capture.jsonl`, or `capture-file`: read.
+- `data/origins.json`: read. Falls back to `data/origins.json.example`.
+
+**EXAMPLES**
+
+```bash
+npm run capture:summary
+
+npm run capture:summary -- data/capture/capture-old.jsonl
+```
+
+### capture:backfill
+
+**NAME**
+
+`capture:backfill` - pull Pi-hole query history into the capture file
+
+**SYNOPSIS**
+
+```
+npm run capture:backfill -- --hours N
+```
+
+**DESCRIPTION**
+
+Runs `tsx --env-file-if-exists=.env scripts/capture-backfill.ts`. Signs in to Pi-hole, pages through the queries from the last `N` hours, and appends them to the capture file. Queries already in the file (same id) are skipped. Signs out when done. Prints one line: `[backfill] fetched <n>, new <n>, skipped <n>, total <n>`.
+
+Exits with status 1 when `--hours` is missing or not above 0, when `PIHOLE_URL` or `PIHOLE_PASSWORD` is not set, when auth fails, or when a page request fails.
+
+**OPTIONS**
+
+- `--hours N`: required. How many hours back to pull. `N` is a number above 0. Fractions are allowed.
+
+**ENVIRONMENT**
+
+- `PIHOLE_URL`: Pi-hole v6 base URL. Required.
+- `PIHOLE_PASSWORD`: Pi-hole app password. Required.
+
+**FILES**
+
+- `.env`: read when present.
+- `data/capture/capture.jsonl`: appended to. Parent folders are created.
+
+**EXAMPLES**
+
+```bash
+# Last 24 hours
+npm run capture:backfill -- --hours 24
+
+# Last 30 minutes
+npm run capture:backfill -- --hours 0.5
+```
+
+### test
+
+**NAME**
+
+`test` - run the test suite once
+
+**SYNOPSIS**
+
+```
+npm test
+```
+
+**DESCRIPTION**
+
+Runs `vitest run` with `vitest.config.ts`. Runs every `tests/**/*.test.ts` file in a Node environment, then exits. The exit status is non-zero when a test fails.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+none
+
+**FILES**
+
+- `vitest.config.ts`: read.
+- `tests/**/*.test.ts`: run.
+
+**EXAMPLES**
+
+```bash
+npm test
+```
+
+### test:watch
+
+**NAME**
+
+`test:watch` - run the test suite in watch mode
+
+**SYNOPSIS**
+
+```
+npm run test:watch
+```
+
+**DESCRIPTION**
+
+Runs `vitest` with `vitest.config.ts`. Runs the same files as `test`, then reruns them when a file changes. Stop it with Ctrl+C.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+none
+
+**FILES**
+
+- `vitest.config.ts`: read.
+- `tests/**/*.test.ts`: run.
+
+**EXAMPLES**
+
+```bash
+npm run test:watch
+```
+
+### lint
+
+**NAME**
+
+`lint` - lint the TypeScript sources and tests
+
+**SYNOPSIS**
+
+```
+npm run lint
+```
+
+**DESCRIPTION**
+
+Runs `eslint src tests` with `eslint.config.js`. Applies the `@typescript-eslint` recommended rules to `src/**/*.ts` and `tests/**/*.ts`, and warns on `console` calls other than `console.error` and `console.warn`. Changes no file.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+none
+
+**FILES**
+
+- `eslint.config.js`, `tsconfig.test.json`: read.
+- `src/`, `tests/`: read.
+
+**EXAMPLES**
+
+```bash
+npm run lint
+```
+
+### format
+
+**NAME**
+
+`format` - format the TypeScript sources and tests
+
+**SYNOPSIS**
+
+```
+npm run format
+```
+
+**DESCRIPTION**
+
+Runs `prettier --write src tests` with `.prettierrc`. Rewrites files in place.
+
+**OPTIONS**
+
+none
+
+**ENVIRONMENT**
+
+none
+
+**FILES**
+
+- `.prettierrc`: read.
+- `src/`, `tests/`: read and rewritten in place.
+
+**EXAMPLES**
+
+```bash
+npm run format
+```
