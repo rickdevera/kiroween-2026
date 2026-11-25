@@ -41,6 +41,28 @@ describe("parseStreamMessage", () => {
       parseStreamMessage(JSON.stringify({ ...good, origin: { lat: 91, lon: 0 } })),
     ).toBeUndefined();
   });
+  it("reads time and speed when present and valid", () => {
+    const m = parseStreamMessage(JSON.stringify({ ...good, mode: "replay", speed: 20 }));
+    expect(m?.time).toBe(1);
+    expect(m?.speed).toBe(20);
+    const plain = parseStreamMessage(JSON.stringify(good));
+    expect(plain?.time).toBe(1);
+    expect(plain && "speed" in plain).toBe(false);
+    for (const speed of [0, -2, "20", null]) {
+      const bad = parseStreamMessage(JSON.stringify({ ...good, speed }));
+      expect(bad && "speed" in bad).toBe(false);
+    }
+    const noTime = parseStreamMessage(JSON.stringify({ ...good, time: "x" }));
+    expect(noTime && "time" in noTime).toBe(false);
+  });
+  it("reads passShiftMs only when it is a number above 0 (R2.12)", () => {
+    const m = parseStreamMessage(JSON.stringify({ ...good, speed: 2, passShiftMs: 5000 }));
+    expect(m?.passShiftMs).toBe(5000);
+    for (const passShiftMs of [0, -1, "5000", null]) {
+      const bad = parseStreamMessage(JSON.stringify({ ...good, speed: 2, passShiftMs }));
+      expect(bad && "passShiftMs" in bad).toBe(false);
+    }
+  });
   it("never throws on arbitrary text (property)", () => {
     fc.assert(fc.property(fc.string(), (s) => void parseStreamMessage(s)));
   });
@@ -51,6 +73,14 @@ describe("modeLabel", () => {
     expect(modeLabel("demo")).toBe("DEMO MODE");
     expect(modeLabel("replay")).toBe("REPLAY");
     expect(modeLabel("live")).toBeNull();
+  });
+  it("shows the speed beside the label when above 1 (R2.7)", () => {
+    expect(modeLabel("demo", 20)).toBe("DEMO MODE 20x");
+    expect(modeLabel("replay", 20)).toBe("REPLAY 20x");
+    expect(modeLabel("replay", 2.5)).toBe("REPLAY 2.5x");
+    expect(modeLabel("demo", 1)).toBe("DEMO MODE");
+    expect(modeLabel("replay", 0.5)).toBe("REPLAY");
+    expect(modeLabel("live", 20)).toBeNull();
   });
 });
 

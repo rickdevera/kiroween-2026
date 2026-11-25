@@ -5,6 +5,7 @@
  */
 import { arcPoint, HOUSE_LOCATION, project } from "./projection.js";
 import type { Point } from "./projection.js";
+import { destruction } from "./queue.js";
 import type { BoardState, FlyingObject, Missile } from "./types.js";
 
 /**
@@ -90,6 +91,7 @@ function resolveArrival(state: BoardState, m: Missile, w: number, h: number): vo
   hit.explosionMs = 0;
   state.shot += 1;
   if (m.targetId === undefined) state.score += 1;
+  state.destroyed.push(destruction(hit, m.targetId === undefined ? "user" : "auto"));
 }
 
 /** Auto-defense: aim at the zombie that will arrive soonest and is not already targeted. */

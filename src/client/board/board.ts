@@ -32,8 +32,10 @@ import {
 import { createState, DEFAULT_CONFIG, enqueue, step } from "./queue.js";
 import { boardLines, createStatus, recordEvent, recordScore, snapshot } from "../status/status.js";
 import type { StatusSnapshot } from "../status/status.js";
+import { clockNow, createStatusClock, eventTime } from "../status/clock.js";
+import type { EventTiming } from "../status/clock.js";
 import { toCanvasPoint } from "./fit.js";
-import type { BoardConfig, BoardEvent } from "./types.js";
+import type { BoardConfig, BoardEvent, Destruction } from "./types.js";
 
 /**
  * What the board needs from a sound player. It names a sound and nothing else: no domain, event,
@@ -48,14 +50,22 @@ export interface BoardSound {
 }
 
 export interface Board {
-  /** Feed an event to the board. */
-  pushEvent: (ev: BoardEvent) => void;
+  /**
+   * Feed an event to the board. `timing` is the payload's `time` and `speed`; with a speed the
+   * status window runs on replay time, without it on the wall clock (R2.8).
+   */
+  pushEvent: (ev: BoardEvent, timing?: EventTiming) => void;
   /** Turn auto-defense on or off. Default on. Auto-detonation and manual fire work either way. */
   setAutoDefense: (on: boolean) => void;
   /** Force reduced motion on or off. undefined goes back to the operating system preference. */
   setReducedMotion: (on: boolean | undefined) => void;
   /** Force high contrast on or off. undefined goes back to the operating system preference. */
   setHighContrast: (on: boolean | undefined) => void;
+  /**
+   * Halloween mode on or off (R9.7). Drawing only: candy corn missiles and pumpkin buckets
+   * (R5.8, R4.3). Hit detection, score, detonation and statistics do not read it.
+   */
+  setHalloween: (on: boolean) => void;
   /** Current DEFCON and Pi-hole totals, for the corner HUD. */
   getStatus: () => StatusSnapshot;
   stop: () => void;
@@ -67,6 +77,11 @@ export async function createBoard(
   config: BoardConfig = DEFAULT_CONFIG,
   faces?: FaceCache,
   sound?: BoardSound,
+  /**
+   * Called once per frame with the zombies destroyed in that frame (R12.2), each with its launch
+   * face and never the domain, and the frame's wall time.
+   */
+  onFrame?: (destroyed: readonly Destruction[], now: number) => void,
 ): Promise<Board> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D not available");
@@ -76,7 +91,9 @@ export async function createBoard(
   let basemap = renderBasemap(rings, canvas.width, canvas.height);
   const state = createState();
   const status = createStatus();
+  const clock = createStatusClock();
   let auto = true;
+  let halloween = true;
   let syncedScore = 0;
   let reducedChoice: boolean | undefined;
   let contrastChoice: boolean | undefined;
@@ -105,8 +122,11 @@ export async function createBoard(
       basemap = renderBasemap(rings, canvas.width, canvas.height);
     }
     const before = { score: state.score, shot: state.shot, detonated: state.detonated };
+    state.destroyed = [];
     step(state, dt, config);
     stepDefense(state, dt, canvas.width, canvas.height, auto);
+    // This frame's destroyed zombies, beside the counter comparisons below (R12.2).
+    onFrame?.(state.destroyed, now);
     // User hits play the Explosion. Auto-defense hits and auto-detonations go through the
     // module's auto-detonation call (R8.15, R8.16).
     if (sound) playFrameSounds(sound, before, state);
@@ -127,9 +147,10 @@ export async function createBoard(
         resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false),
         faces?.imageFor(o.faceIndex),
         hc,
+        halloween,
       );
     drawHouse(ctx, canvas.width, canvas.height);
-    for (const m of state.missiles) drawMissile(ctx, m);
+    for (const m of state.missiles) drawMissile(ctx, m, halloween);
     const reduced = resolveReducedMotion(reducedChoice, motionQuery?.matches ?? false);
     // Scanlines over the map layer, below the crosshair and HUD (R9.3, R9.6).
     drawScanlines(ctx, canvas.width, canvas.height, scanlineLook(scan, now, reduced), scanPattern);
@@ -150,7 +171,7 @@ export async function createBoard(
       box.width > 0 && box.height > 0
         ? toCanvasPoint(0, 0, box, canvas.width, canvas.height)
         : { x: 0, y: 0 };
-    drawHud(ctx, boardLines(snapshot(status, Date.now()), auto), hc, {
+    drawHud(ctx, boardLines(snapshot(status, clockNow(clock)), auto), hc, {
       x: Math.max(0, vis.x),
       y: Math.max(0, vis.y) + 32,
     });
@@ -221,8 +242,8 @@ export async function createBoard(
   canvas.addEventListener("focus", onFocus);
   canvas.addEventListener("blur", onBlur);
   return {
-    pushEvent: (ev) => {
-      recordEvent(status, Date.now(), ev.status);
+    pushEvent: (ev, timing = {}) => {
+      recordEvent(status, eventTime(clock, timing), ev.status);
       enqueue(state, ev, config);
     },
     setAutoDefense: (on) => {
@@ -234,7 +255,10 @@ export async function createBoard(
     setHighContrast: (on) => {
       contrastChoice = on;
     },
-    getStatus: () => snapshot(status, Date.now()),
+    setHalloween: (on) => {
+      halloween = on;
+    },
+    getStatus: () => snapshot(status, clockNow(clock)),
     stop: () => {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerdown", onPointerDown);

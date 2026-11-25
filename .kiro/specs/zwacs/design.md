@@ -18,7 +18,7 @@ Recorded demo data -----^                                  ^
 2. **Query normalizer** - lowercases, strips trailing dots, resolves a registrable domain.
 3. **Origin mapper** - domain -> company -> country -> coordinates, with an "unknown" fallback to 8 fixed land points (R3.2). Loads the dataset once from `ORIGINS_FILE` or `data/origins.json` at the repo root (R3.6) and prints a startup count-or-warning line (R3.7). Lookups are pure, with no network calls per query.
 4. **Event stream** - pushes new events to the browser (polling or server-sent events).
-5. **Demo source** - replays bundled synthetic data in the same event shape as the live source. A sibling **replay source** with the same interface replays a locally supplied capture file (path from an explicit env var, no default) in timestamp order at the original gaps. Raw captures stay local and gitignored.
+5. **Demo source** - replays the bundled sanitized dataset in the same event shape as the live source (R2.1); the synthetic generator is only the fallback if the dataset is missing. A sibling **replay source** with the same interface replays a locally supplied capture file (path from an explicit env var, no default) in timestamp order at the original gaps. Raw captures stay local and gitignored.
 6. **Board renderer** - world map, house marker, arcs, zombies, missiles, explosions.
 7. **Game loop** - zombie lifecycle, firing, hit detection, tally.
 8. **Status engine** - rolling window, DEFCON, totals.
@@ -117,6 +117,7 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, dem
 - Allowed arcs are thin, dim and pale white. Zombies are green and bright. Color is never the only cue: thickness and brightness also differ.
 - Reduced motion: explosions become a simple fade.
 - Crosshair: drawn on the canvas at the pointer position (or the keyboard-controlled position); it replaces the default cursor over the map only. Lock-on uses the same fixed hitbox as hit detection, so the crosshair and the shot always agree. Lock-on differs by shape and brightness, not color alone, and is static under reduced motion.
+- Halloween mode changes only drawing: the candy corn sprite for all missiles and pumpkin buckets for allowed arcs. The hitbox, game score, detonation logic and statistics are untouched (R5.8, R4.3).
 
 ## Sound (optional)
 
@@ -146,3 +147,36 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, dem
 - The flicker hooks into the same events that trigger the Explosion sound: a user missile reaching a zombie, and auto-detonation. It is independent of the mute control and of the auto-detonation sound option. Auto-detonation flickers are lighter than crosshair hits (R9.5).
 - Reduced motion: static scanlines only (R9.6).
 - No audio analysis. The visual follows the hum by a shared constant and a shared start, not by reading the audio.
+
+## Replay speed
+- `ReplaySource` takes options `speed` (default 1), `maxGapMs` (default none), `startMs` (default 0), `loop` (default false). The wait before the next event is `min(gap, maxGapMs) / speed`. Event timestamps are never rewritten, except across loop passes, where each pass is shifted forward by the replayed length plus one average gap and given unique event ids, since the board tracks zombies and auto-defense targets by id (R2.9-R2.12).
+- `src/server/index.ts` reads `REPLAY_SPEED`, `REPLAY_MAX_GAP_MS` and `REPLAY_START_MS`. With `REPLAY_FILE`, it uses the file. In demo mode, it loads `data/demo-dataset.json`. Both replay with `loop` true (R2.12). The synthetic `DemoSource` is the fallback only if the dataset is missing (R2.1). Today demo mode uses only the synthetic source and nothing loads the dataset.
+- Dataset format: each event holds `offsetMs`, `status` and `domain`. Today the build script keeps only blocked queries whose domain is on the origin allow-list and drops everything else, so a replay would be 100% blocked, DEFCON would sit at 1, and there would be no allowed arcs or pumpkin buckets. The script now keeps every event except local-name and IP lookups, sets `status` from the capture, keeps the real domain only for blocked domains on the allow-list, and gives every other kept event a numbered placeholder under `.invalid` drawn from a small fixed set (for example 100 names per kind), so fallback arcs spread over the 8 fallback points instead of one. The result keeps the capture's real timing and block rate and publishes no allowed domain (R2.13).
+- Build events from the dataset with a fixed anchor time, in the existing QueryEvent shape; `ReplaySource` uses `status` and no longer assumes every event is blocked. A test confirms the normalizer and mapper accept the placeholders and send them to fallback points.
+- Each event's payload keeps `mode` ("live", "demo" or "replay") and gains `speed` only when the source is a replay. The synthetic fallback is also tagged "demo" and has no `speed`, so the client picks its clock from whether `speed` is present, not from `mode`. The label shows the speed beside "DEMO MODE" or "REPLAY" when it is above 1 (R2.7, R2.8).
+- The status clock: today the board records each event at `Date.now()` (arrival) and takes every snapshot with `Date.now()`, so the window is wall-clock and a sped-up replay would cover speed x 60 s of capture. Add one status clock with two modes, chosen by whether the event payload carries `speed` (R2.7). Live and synthetic use the wall clock, unchanged. Replay records each event at its own `time` and uses the latest event's `time` as "now" for both recording and every snapshot, including the per-frame HUD snapshot. The pure status functions already take a time argument, so only their callers change. Loop passes keep time monotonic (R2.12), and an idle-gap cap shortens the wait but not the timestamps, so a long quiet stretch still drains the window when the next event arrives (R2.8, R2.9). This gets its own property test.
+- After the script change, rebuild `data/demo-dataset.json` from the 4+ day capture with `scripts/build-demo-dataset.ts`. The file is committed to the repo so a clone runs in demo mode without a capture. Raw capture stays local and gitignored (R2.6). Report the file size.
+
+## Settings dialog
+- The existing controls (a fieldset in `src/client/index.html`, wired in `src/client/main.ts`) move into a dialog opened by a gear button top right (R8.18). Ids and handlers stay the same; only where the controls live changes.
+- The mute button leaves the controls fieldset and stays on screen next to the gear (R8.4). The drawer toggle key is `i`; the dialog opens with `s`; Halloween mode toggles with `h`.
+- Open and close, focus trap and focus return are one small module. While the dialog has focus, board key handling (arrows, Space, Enter) is off (R8.19, R8.20).
+- Settings persistence is one small module that reads and writes the setting values only, with a try/catch for unavailable storage (R8.25). The client stores nothing today.
+
+## Alert level HUD
+- Constants in `src/client/tuning.ts`: `ALERT_HOLD_MS` (2000), pulse rates (1 and 1.5 per second), max 2 per second (R6.6).
+- A display-only hold: a level change must persist for `ALERT_HOLD_MS` before the pulse starts or stops. It never changes the computed level. `status.ts` has no smoothing today.
+- The pulse is a CSS animation, off under reduced motion (R6.7). A shared flash budget with The Fallen panel keeps the screen within 3 flashes per second (R12.4).
+- A separate status element announces level changes once. No sound (R8.15).
+- The hold, the pulse and The Fallen panel run on the wall clock, not replay time (R6.6, R12.2).
+
+## Halloween mode
+- One flag, default on, read at startup, set by the `h` key, the URL parameter and the settings dialog (R9.7). All Halloween drawing sits behind it.
+- Candy corn: a canvas-drawn sprite (three filled bands), rotated along the missile's heading, for user and auto-defense missiles. No image asset (R5.8).
+- Pumpkin buckets: a small drawn icon on the existing allowed-arc path, under the existing cap and sampling (R4.3).
+
+## The Fallen panel
+- One DOM element, lower left, `pointer-events: none`, below the HUD and drawer, hidden on small screens. It holds two stacked face layers (for the crossfade) and the Confirmed hits count (R12.1, R12.6, R12.9).
+- Input: the board builds a per-frame list of the zombies destroyed in that frame (by user shot, auto-defense missile or perimeter detonation), each with the face it launched with, never the domain. Today the board only compares counters before and after each frame (`score`, `shot`, `detonated`), which do not say which zombie died, so this list is new work (R12.2). The panel shows each zombie's own launch face (R4.5) and does not depend on how faces are chosen.
+- Queue and timing are pure functions of (now, queue state), with constants in one place: queue length 3, max lag 2000 ms, min spacing 1000 ms, `CROSSFADE_MS` 400, flash peak and duration, delay after explosion (EXPLOSION_DURATION_MS). One function returns each layer's opacity and flash level at time `now`, so it can be tested without the browser (R12.2-R12.5).
+- Confirmed hits: a counter incremented on the destruction event, independent of the status engine, DEFCON and game score (R12.7, R12.8).

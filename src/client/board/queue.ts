@@ -16,7 +16,14 @@ import {
   ZOMBIE_CAP,
   ZOMBIE_SAMPLE_EVERY,
 } from "../tuning.js";
-import type { BoardConfig, BoardEvent, BoardState, FlyingObject } from "./types.js";
+import type {
+  BoardConfig,
+  BoardEvent,
+  BoardState,
+  DestroyCause,
+  Destruction,
+  FlyingObject,
+} from "./types.js";
 
 export const DEFAULT_CONFIG: BoardConfig = {
   zombieCap: ZOMBIE_CAP,
@@ -34,6 +41,7 @@ export function createState(rand: () => number = Math.random): BoardState {
     score: 0,
     shot: 0,
     detonated: 0,
+    destroyed: [],
     rand,
     autoElapsedMs: 0,
     queue: [],
@@ -46,6 +54,10 @@ export function createState(rand: () => number = Math.random): BoardState {
   };
 }
 
+/** The record of one destroyed zombie: its launch face and cause, never the domain (R12.1, R12.2). */
+export function destruction(o: FlyingObject, cause: DestroyCause): Destruction {
+  return o.faceIndex === undefined ? { cause } : { faceIndex: o.faceIndex, cause };
+}
 /** Pick the detonation point for a new zombie: a random fraction inside the perimeter band. */
 function pickDetonation(rand: () => number): number {
   const r = Math.min(1, Math.max(0, rand()));
@@ -134,6 +146,7 @@ export function step(state: BoardState, dtMs: number, cfg: BoardConfig): void {
         o.elapsed = point;
         o.state = "detonated";
         state.detonated += 1;
+        state.destroyed.push(destruction(o, "perimeter"));
       }
     } else {
       o.explosionMs += dt;

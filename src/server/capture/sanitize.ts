@@ -4,41 +4,63 @@
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
 /**
- * Sanitized demo dataset builder (R2, R2.6).
+ * Sanitized demo dataset builder (R2.6, R2.13).
  *
- * Turns capture records into a dataset that is safe to bundle: blocked queries
- * only, each reduced to a domain and a time offset. Client, id, allowed events,
- * and Pi-hole status are dropped. Pure functions, no I/O, no network (R1.5).
+ * Turns capture records into a dataset that is safe to bundle and keeps the
+ * capture's real timing and block rate. Every record is kept except local-name
+ * and IP-address lookups, as `{offsetMs, status, domain}`. Client, id and
+ * Pi-hole status are dropped. Pure functions, no I/O, no network (R1.5).
  *
- * Personal-looking domains are handled by an allow-list: a record is kept only
- * when its registrable domain (eTLD+1) is a known tracker according to the
- * caller-supplied predicate (the origin dataset). The kept domain is the
- * registrable domain, so host labels that could carry a device name, user name,
- * or token are cut off.
+ * Domains: a blocked record keeps its registrable domain (eTLD+1) only when
+ * the caller-supplied allow-list predicate (the origin dataset) knows it. Every
+ * other kept record gets a numbered placeholder under `.invalid` from a fixed
+ * set (`allowed-N.invalid`, `blocked-N.invalid`, N in 0..PLACEHOLDERS_PER_KIND-1).
+ * The number is a hash of the registrable domain, so the same real domain
+ * always gets the same placeholder. No real allowed domain, no unlisted blocked
+ * domain and no client name reaches the output.
  */
 import type { CaptureRecord } from "./capture.js";
-/** One sanitized event: normalized domain and ms since the first kept event. */
+import { fnv1a32 } from "../mapper/hash.js";
+/** Placeholder names per kind (allowed, blocked). */
+export const PLACEHOLDERS_PER_KIND = 100;
+/** One sanitized event: ms since the first kept event, real status, and a safe domain. */
 export interface DemoDatasetEvent {
   offsetMs: number;
+  status: "blocked" | "allowed";
   domain: string;
 }
-/** The bundled dataset file. No absolute timestamps, so no capture date leaks. */
+/**
+ * The bundled dataset file. `startTime` is the epoch ms of the first kept event, so demo mode can
+ * show the capture's real dates; it is absent when no event is kept. Events carry offsets only.
+ */
 export interface DemoDataset {
   version: 1;
+  startTime?: number;
   events: DemoDatasetEvent[];
 }
-/** Counts of what was dropped, by reason. */
+/** Counts by outcome. */
 export interface SanitizeStats {
   input: number;
   kept: number;
-  droppedAllowed: number;
-  droppedNotBlocked: number;
-  droppedNotAllowListed: number;
+  keptBlocked: number;
+  keptAllowed: number;
+  /** Blocked events that kept their real (allow-listed) registrable domain. */
+  keptBlockedReal: number;
+  /** Blocked events given a `blocked-N.invalid` placeholder. */
+  keptBlockedPlaceholder: number;
   droppedLocalOrIp: number;
 }
 export interface SanitizeResult {
   dataset: DemoDataset;
   stats: SanitizeStats;
+}
+/** True for a `.invalid` placeholder domain (R2.13). */
+export function isPlaceholder(domain: string): boolean {
+  return domain.endsWith(".invalid");
+}
+/** The stable placeholder for a registrable domain of the given kind. */
+export function placeholderFor(kind: "blocked" | "allowed", normalizedDomain: string): string {
+  return `${kind}-${fnv1a32(normalizedDomain) % PLACEHOLDERS_PER_KIND}.invalid`;
 }
 const LOCAL_SUFFIXES = [
   ".local",
@@ -63,8 +85,8 @@ export function isLocalOrIp(domain: string): boolean {
 /**
  * Builds the sanitized dataset.
  *
- * @param records       capture records, any order
- * @param normalize     domain to registrable domain (the project normalizer)
+ * @param records        capture records, any order
+ * @param normalize      domain to registrable domain (the project normalizer)
  * @param isKnownTracker allow-list predicate over the normalized domain
  */
 export function sanitizeCapture(
@@ -75,45 +97,55 @@ export function sanitizeCapture(
   const stats: SanitizeStats = {
     input: records.length,
     kept: 0,
-    droppedAllowed: 0,
-    droppedNotBlocked: 0,
-    droppedNotAllowListed: 0,
+    keptBlocked: 0,
+    keptAllowed: 0,
+    keptBlockedReal: 0,
+    keptBlockedPlaceholder: 0,
     droppedLocalOrIp: 0,
   };
-  const kept: Array<{ time: number; domain: string; index: number }> = [];
+  const kept: Array<{
+    time: number;
+    status: "blocked" | "allowed";
+    domain: string;
+    index: number;
+  }> = [];
   records.forEach((r, index) => {
-    if (r.status === "allowed") {
-      stats.droppedAllowed++;
-      return;
-    }
-    if (r.status !== "blocked") {
-      stats.droppedNotBlocked++;
-      return;
-    }
+    if (r.status !== "blocked" && r.status !== "allowed") return;
     if (isLocalOrIp(r.domain)) {
       stats.droppedLocalOrIp++;
       return;
     }
-    const domain = normalize(r.domain);
-    if (isLocalOrIp(domain)) {
+    const normalized = normalize(r.domain);
+    if (isLocalOrIp(normalized)) {
       stats.droppedLocalOrIp++;
       return;
     }
-    if (!isKnownTracker(domain)) {
-      stats.droppedNotAllowListed++;
-      return;
+    let domain: string;
+    if (r.status === "blocked") {
+      stats.keptBlocked++;
+      if (isKnownTracker(normalized)) {
+        stats.keptBlockedReal++;
+        domain = normalized;
+      } else {
+        stats.keptBlockedPlaceholder++;
+        domain = placeholderFor("blocked", normalized);
+      }
+    } else {
+      stats.keptAllowed++;
+      domain = placeholderFor("allowed", normalized);
     }
-    kept.push({ time: r.time, domain, index });
+    kept.push({ time: r.time, status: r.status, domain, index });
   });
   // Stable time order. Offsets keep the original gaps.
   kept.sort((a, b) => a.time - b.time || a.index - b.index);
   const first = kept[0]?.time ?? 0;
   stats.kept = kept.length;
-  return {
-    dataset: {
-      version: 1,
-      events: kept.map((k) => ({ offsetMs: k.time - first, domain: k.domain })),
-    },
-    stats,
-  };
+  const events = kept.map((k) => ({
+    offsetMs: k.time - first,
+    status: k.status,
+    domain: k.domain,
+  }));
+  const dataset: DemoDataset =
+    kept.length > 0 ? { version: 1, startTime: first, events } : { version: 1, events };
+  return { dataset, stats };
 }

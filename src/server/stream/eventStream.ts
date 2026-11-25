@@ -16,6 +16,9 @@
  * The SSE payload extends QueryEvent with:
  *  - origin: { country, lat, lon, company?, confidence } from mapDomain(normalizeDomain(event.domain))
  *  - mode: "live" | "demo" | "replay" forwarded from the source
+ *  - speed: the replay multiplier, only when the source is a replay (R2.7)
+ *  - passShiftMs: the loop-pass time shift of this event, only for a replay past its first pass,
+ *    so the browser's replay clock can show the capture's own time (R2.12)
  */
 
 import http from "node:http";
@@ -34,6 +37,10 @@ export type StreamMode = "live" | "demo" | "replay";
 export interface EventSource {
   /** Which kind of source this is. Forwarded on every payload. */
   readonly mode: StreamMode;
+  /** Replay multiplier. Set only for replay sources (bundled dataset or capture file), R2.7. */
+  readonly speed?: number;
+  /** The loop-pass time shift of the event being emitted. Replay sources only (R2.12). */
+  readonly passShiftMs?: () => number;
   /** Register a callback that is called for every new QueryEvent. */
   onEvent(cb: (event: QueryEvent) => void): void;
   /** Start the source. */
@@ -44,6 +51,10 @@ export interface EventSource {
 export interface BoardPayload extends QueryEvent {
   origin: Origin;
   mode: StreamMode;
+  /** Present only for replay sources (R2.7). The browser picks its status clock from it (R2.8). */
+  speed?: number;
+  /** Loop-pass time shift of this event (ms). Present only when above 0 (R2.12). */
+  passShiftMs?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -56,13 +67,23 @@ interface Startable {
   start(): void;
 }
 
-/** Tag an existing source (demo or replay) with its mode. */
-export function withMode(mode: StreamMode, source: Startable): EventSource {
-  return {
+/**
+ * Tag an existing source (demo or replay) with its mode. Pass `speed` and `passShiftMs` only
+ * for a replay source; the synthetic generator passes neither (R2.7, R2.12).
+ */
+export function withMode(
+  mode: StreamMode,
+  source: Startable,
+  speed?: number,
+  passShiftMs?: () => number,
+): EventSource {
+  const tagged: EventSource = {
     mode,
     onEvent: (cb) => source.onEvent(cb),
     start: () => source.start(),
   };
+  const withSpeed = speed === undefined ? tagged : { ...tagged, speed };
+  return passShiftMs === undefined ? withSpeed : { ...withSpeed, passShiftMs };
 }
 
 /** A source fed by calling emit(). The live poll loop uses this with mode "live". */
@@ -132,6 +153,9 @@ export function createEventStream(source: EventSource): http.Server {
       origin: mapDomain(normalizeDomain(event.domain)),
       mode: source.mode,
     };
+    if (source.speed !== undefined) payload.speed = source.speed;
+    const shift = source.passShiftMs?.();
+    if (shift !== undefined && Number.isFinite(shift) && shift > 0) payload.passShiftMs = shift;
     for (const client of clients) {
       sendSSEData(client, payload);
     }

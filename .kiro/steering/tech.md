@@ -52,6 +52,9 @@ Both manual (click to fire) and auto-defense (toggle, default off) as per Decisi
 | `PORT` | Backend HTTP port (default 3000) |
 | `REPLAY_FILE` | Path to a local capture file to replay. No default. Nothing is picked automatically |
 | `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root (R3.6) |
+| `REPLAY_SPEED` | Replay speed multiplier. Default 1, range 0.1 to 200. An invalid value logs one line and uses 1 (R2.11) |
+| `REPLAY_MAX_GAP_MS` | Cap on the wait between events, applied before speed. Unset means no cap (R2.9) |
+| `REPLAY_START_MS` | Start offset into the capture, in ms. Unset means 0 (R2.10) |
 
 ## No external lookups in the mapper
 

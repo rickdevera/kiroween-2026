@@ -48,9 +48,18 @@ function bump(m: Map<string, number>, key: string): void {
   m.set(key, (m.get(key) ?? 0) + 1);
 }
 
-/** Count one event. Only blocked events carrying a domain count: the panel is about zombies. */
+/** True for a `.invalid` placeholder domain from the sanitized demo dataset (R2.13). */
+export function isPlaceholderDomain(domain: string): boolean {
+  return domain.endsWith(".invalid");
+}
+
+/**
+ * Count one event. Only blocked events carrying a domain count: the panel is about zombies.
+ * `.invalid` placeholders stay out of the lists; the HUD totals still count them (R7.5).
+ */
 export function recordInsight(s: InsightStore, ev: BoardEvent): void {
   if (ev.status !== "blocked" || ev.domain === undefined || ev.domain === "") return;
+  if (isPlaceholderDomain(ev.domain)) return;
   const rec: InsightRecord = {
     id: ev.id,
     domain: ev.domain,

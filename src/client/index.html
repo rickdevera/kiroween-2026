@@ -50,21 +50,82 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
       body.hc #board {
         filter: contrast(1.3) brightness(1.15);
       }
-      #controls {
+      /* Top-right bar: the mute button, then the settings gear (R8.4, R8.18). */
+      #topbar {
         position: absolute;
         right: 12px;
         top: 12px;
-        margin: 0;
         display: flex;
-        flex-direction: column;
-        gap: 2px;
-        padding: 6px 8px;
-        background: rgba(2, 8, 5, 0.8);
-        border: 1px solid var(--line);
-        font-weight: bold;
+        gap: 6px;
         z-index: 2;
       }
-      #controls button {
+      #topbar button {
+        padding: 3px 8px;
+        color: var(--text);
+        background: rgba(2, 8, 5, 0.8);
+        border: 1px solid var(--line);
+        font: bold 12px/1.4 monospace;
+        cursor: pointer;
+      }
+      #topbar #mute[aria-pressed="true"] {
+        color: var(--dim);
+        text-decoration: line-through;
+      }
+      #topbar #settings-open {
+        min-width: 28px;
+        font-size: 16px;
+        line-height: 1;
+      }
+      body.hc #topbar button {
+        background: #000;
+      }
+      /* Settings dialog: centered, normal cursor, the board keeps running behind it (R8.21, R8.22). */
+      #settings {
+        padding: 0;
+        min-width: 260px;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        font: bold 14px/1.4 monospace;
+        cursor: default;
+      }
+      #settings[open] {
+        animation: settings-fade 0.15s ease-out;
+      }
+      @keyframes settings-fade {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      body.calm #settings[open] {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #settings[open] {
+          animation: none;
+        }
+      }
+      #settings::backdrop {
+        background: rgba(0, 0, 0, 0.35);
+        cursor: default;
+      }
+      #settings-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      #settings-head h2 {
+        margin: 0;
+        font-size: 14px;
+        text-transform: uppercase;
+      }
+      #settings button {
         padding: 3px 8px;
         color: var(--text);
         background: transparent;
@@ -72,12 +133,19 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
         font: inherit;
         cursor: pointer;
       }
-      #controls button[aria-pressed="true"] {
-        color: var(--dim);
-        text-decoration: line-through;
+      #controls {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px;
+        border: 0;
+      }
+      #controls label {
+        cursor: pointer;
       }
       #controls input[type="range"] {
-        width: 90px;
+        width: 120px;
         vertical-align: middle;
         accent-color: var(--dim);
       }
@@ -97,6 +165,130 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
       body.hc #hud {
         background: #000;
       }
+      /* Alert cue (R6.5, R8.3): a border shape per level, not color alone. Stays under reduced motion. */
+      #hud.cue-elevated {
+        border: 3px dashed var(--focus);
+      }
+      #hud.cue-critical {
+        border: 4px double var(--focus);
+      }
+      /* Alert pulse (R6.6): one brightening per period, never full white. Animates the background
+         and border color only, so the focus outline stays visible. Off under reduced motion (R6.7). */
+      #hud.pulsing {
+        animation: hud-pulse var(--pulse-period, 1s) ease-in-out infinite;
+      }
+      @keyframes hud-pulse {
+        0%,
+        100% {
+          background-color: rgba(2, 8, 5, 0.8);
+        }
+        50% {
+          background-color: rgba(120, 60, 10, 0.9);
+        }
+      }
+      body.calm #hud.pulsing {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #hud.pulsing {
+          animation: none;
+        }
+      }
+      /* Polite status region for level changes (R6.7). Read by assistive technology, not shown. */
+      #alert-status {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      /* The Fallen panel (R12.1, R12.6): lower left, translucent, never takes pointer input. It sits
+         above the map and below the HUD, controls and drawer (z-index 1), away from the top corners,
+         and is hidden on small screens where it would crowd them. Opacity is set per frame by main.ts.
+         The Halloween legend sits directly below it in the same corner stack, styled the same. */
+      #corner-left {
+        position: absolute;
+        left: 12px;
+        bottom: 22px;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        pointer-events: none;
+      }
+      #fallen {
+        width: 96px;
+        padding: 8px;
+        box-sizing: border-box;
+        background: rgba(2, 8, 5, 0.3);
+        border: 1px solid var(--line);
+        pointer-events: none;
+        text-align: center;
+      }
+      #fallen[hidden] {
+        display: none;
+      }
+      #fallen-faces {
+        position: relative;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto;
+      }
+      #fallen-faces canvas {
+        position: absolute;
+        inset: 0;
+        width: 72px;
+        height: 72px;
+        opacity: 0;
+      }
+      #fallen p {
+        margin: 6px 0 0;
+        font: bold 11px/1.3 monospace;
+        color: var(--text);
+      }
+      /* No box around the legend. The dark text outline keeps the labels readable over the map. */
+      #legend {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        pointer-events: none;
+        font: bold 11px/1.3 monospace;
+        color: var(--text);
+        text-shadow:
+          0 0 2px #000,
+          0 0 3px #000,
+          1px 1px 0 #000;
+      }
+      #legend[hidden] {
+        display: none;
+      }
+      #legend li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      #legend li + li {
+        margin-top: 4px;
+      }
+      #legend canvas {
+        width: 24px;
+        height: 24px;
+        flex: none;
+      }
+      body.hc #fallen {
+        background: rgba(0, 0, 0, 0.85);
+      }
+      @media (max-width: 700px), (max-height: 420px) {
+        #corner-left,
+        #fallen,
+        #legend {
+          display: none;
+        }
+      }
       /* Source label: shown for demo and replay, hidden for live. Never inside the drawer. */
       #mode-label {
         position: absolute;
@@ -112,6 +304,27 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
         border: 2px solid var(--line);
       }
       #mode-label[hidden] {
+        display: none;
+      }
+      /* Replay clock (R2.7, R2.12): one plain line directly below the source label. Not a live
+         region. Hidden for live and for the synthetic generator. */
+      #replay-clock {
+        position: absolute;
+        left: 50%;
+        top: 54px;
+        transform: translateX(-50%);
+        z-index: 2;
+        font: bold 13px/1.4 monospace;
+        letter-spacing: 0.08em;
+        color: var(--text);
+        text-shadow:
+          0 0 2px #000,
+          0 0 3px #000,
+          1px 1px 0 #000;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      #replay-clock[hidden] {
         display: none;
       }
       /* Insight drawer: right-side overlay. Does not resize the map. */
@@ -225,26 +438,50 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
   </head>
   <body>
     <main>
-      <button id="hud" type="button" aria-controls="drawer" aria-expanded="false">DEFCON 5</button>
+      <button id="hud" type="button" aria-controls="drawer" aria-expanded="false">
+        DEFCON 5: CALM
+      </button>
       <div id="mode-label" role="status" hidden></div>
+      <div id="replay-clock" hidden></div>
+      <div id="alert-status" role="status" aria-live="polite"></div>
       <canvas
         id="board"
         tabindex="0"
         role="application"
         aria-label="Zombie board. Arrow keys move the crosshair. Space or Enter fires a missile at the crosshair."
       ></canvas>
-      <fieldset id="controls">
-        <legend style="display: none">Display options</legend>
-        <label><input type="checkbox" id="auto-defense" /> Auto-defense</label>
-        <label><input type="checkbox" id="high-contrast" /> High contrast</label>
-        <label><input type="checkbox" id="reduced-motion" /> Reduced motion</label>
+      <div id="corner-left">
+        <div id="fallen" hidden>
+          <div id="fallen-faces" aria-hidden="true">
+            <canvas width="72" height="72"></canvas>
+            <canvas width="72" height="72"></canvas>
+          </div>
+          <p data-count>Confirmed hits: 0</p>
+        </div>
+        <ul id="legend" hidden>
+          <li>
+            <canvas data-icon="bucket" width="24" height="24" aria-hidden="true"></canvas
+            ><span>Halloween bag (query)</span>
+          </li>
+          <li>
+            <canvas data-icon="candy" width="24" height="24" aria-hidden="true"></canvas
+            ><span>Candy-corn (missile)</span>
+          </li>
+        </ul>
+      </div>
+      <div id="topbar">
         <button id="mute" type="button" aria-pressed="false">Sound: on</button>
-        <label
-          >Volume <input type="range" id="volume" min="0" max="100" step="1" value="80"
-        /></label>
-        <label><input type="checkbox" id="hum" /> Ambient hum</label>
-        <label><input type="checkbox" id="auto-detonation-sound" /> Auto-detonation sound</label>
-      </fieldset>
+        <button
+          id="settings-open"
+          type="button"
+          aria-label="Settings"
+          aria-haspopup="dialog"
+          aria-controls="settings"
+          aria-expanded="false"
+        >
+          &#9881;
+        </button>
+      </div>
     </main>
     <aside id="drawer" role="dialog" aria-label="Insights" tabindex="-1">
       <div id="drawer-head">
@@ -253,6 +490,24 @@ Unauthorized copying, distribution, or modification is strictly prohibited.
       </div>
       <section id="insights" aria-label="Insight lists"></section>
     </aside>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <div id="settings-head">
+        <h2 id="settings-title">Settings</h2>
+        <button id="settings-close" type="button" aria-label="Close settings">Close (Esc)</button>
+      </div>
+      <fieldset id="controls">
+        <legend style="display: none">Display options</legend>
+        <label><input type="checkbox" id="auto-defense" /> Auto-defense</label>
+        <label><input type="checkbox" id="high-contrast" /> High contrast</label>
+        <label><input type="checkbox" id="reduced-motion" /> Reduced motion</label>
+        <label
+          >Volume <input type="range" id="volume" min="0" max="100" step="1" value="80"
+        /></label>
+        <label><input type="checkbox" id="hum" /> Ambient hum</label>
+        <label><input type="checkbox" id="auto-detonation-sound" /> Auto-detonation sound</label>
+        <label><input type="checkbox" id="halloween" /> Halloween mode</label>
+      </fieldset>
+    </dialog>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

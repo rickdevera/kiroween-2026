@@ -267,6 +267,7 @@ export function drawObject(
   reducedMotion = false,
   face?: FaceImage,
   highContrast = false,
+  halloween = false,
 ): void {
   const styles = arcStyles(highContrast);
   const house = project(HOUSE_LOCATION.lat, HOUSE_LOCATION.lon, w, h);
@@ -292,6 +293,10 @@ export function drawObject(
     // Default face (the drawn cartoon head) when there is no loaded image for this face.
     if (face) drawFace(ctx, face, head.x, head.y);
     else drawZombie(ctx, head.x, head.y, 7);
+  } else if (halloween) {
+    // Halloween mode (R4.3): a pumpkin bucket travels outward on the same path, in place of the arc.
+    const p = arcPoint(house, origin, t, lift);
+    drawPumpkinBucket(ctx, p.x, p.y, highContrast);
   } else {
     ctx.strokeStyle = rgba(styles.allowed);
     ctx.lineWidth = styles.allowed.width;
@@ -305,11 +310,125 @@ export function drawObject(
   }
 }
 
-/** Missile: a short bright streak from the house toward its target. */
-export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile): void {
+/**
+ * Pumpkin bucket for an allowed query in Halloween mode (R4.3). Smaller and dimmer than a zombie
+ * and a different shape: a squat body with a flat rim and a handle, where a zombie is a face of
+ * FACE_HEIGHT_PX or a round head. A bucket only; nothing else is drawn with it.
+ */
+export const PUMPKIN_BUCKET_STYLE = { radius: 4.5, alpha: 0.55, alphaHc: 0.85 } as const;
+export function drawPumpkinBucket(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  highContrast = false,
+): void {
+  const r = PUMPKIN_BUCKET_STYLE.radius;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = highContrast ? PUMPKIN_BUCKET_STYLE.alphaHc : PUMPKIN_BUCKET_STYLE.alpha;
+  // Handle.
+  ctx.strokeStyle = "#c9b48a";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, -r * 0.6, r * 0.9, Math.PI, 0);
+  ctx.stroke();
+  // Body.
+  ctx.fillStyle = "#e07a1f";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r * 1.1, r * 0.9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Flat rim.
+  ctx.fillStyle = "#3a2410";
+  ctx.fillRect(-r * 0.8, -r * 0.75, r * 1.6, r * 0.3);
+  // Two small eyes.
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.55, -r * 0.05);
+  ctx.lineTo(-r * 0.2, -r * 0.05);
+  ctx.lineTo(-r * 0.375, -r * 0.35);
+  ctx.moveTo(r * 0.2, -r * 0.05);
+  ctx.lineTo(r * 0.55, -r * 0.05);
+  ctx.lineTo(r * 0.375, -r * 0.35);
+  ctx.fill();
+  ctx.restore();
+}
+/** Candy corn size in canvas pixels. Drawing only: the hitbox does not read it (R5.8). */
+export const CANDY_CORN_LENGTH_PX = 12;
+export const CANDY_CORN_HALF_BASE_PX = 4.5;
+export const CANDY_CORN_COLORS = {
+  tip: "#fffaf0",
+  middle: "#ff8c1a",
+  base: "#ffd23f",
+} as const;
+export interface CandyCornBand {
+  color: string;
+  points: Point[];
+}
+/**
+ * Candy corn in local coordinates, heading along +x with the tip at (0, 0) and the base at
+ * x = -length: three bands of equal length, base (yellow), middle (orange), tip (white) (R5.8).
+ */
+export function candyCornBands(
+  length: number = CANDY_CORN_LENGTH_PX,
+  halfBase: number = CANDY_CORN_HALF_BASE_PX,
+): CandyCornBand[] {
+  const half = (x: number): number => (halfBase * -x) / length;
+  const band = (x0: number, x1: number, color: string): CandyCornBand => ({
+    color,
+    points: [
+      { x: x0, y: -half(x0) },
+      { x: x1, y: -half(x1) },
+      { x: x1, y: half(x1) },
+      { x: x0, y: half(x0) },
+    ],
+  });
+  const a = -length;
+  const b = -length * (2 / 3);
+  const c = -length / 3;
+  return [
+    band(a, b, CANDY_CORN_COLORS.base),
+    band(b, c, CANDY_CORN_COLORS.middle),
+    band(c, 0, CANDY_CORN_COLORS.tip),
+  ];
+}
+/** Direction of flight of a missile, in radians, for rotating the candy corn. */
+export function missileHeading(m: Missile): number {
+  return Math.atan2(m.y1 - m.y0, m.x1 - m.x0);
+}
+/** Candy corn with its tip at (x, y), rotated to the heading. */
+export function drawCandyCorn(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  heading: number,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(heading);
+  for (const b of candyCornBands()) {
+    ctx.fillStyle = b.color;
+    ctx.beginPath();
+    b.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+/** Where a missile is drawn: the point it has reached along its path. */
+export function missileHead(m: Missile): Point {
   const t = Math.min(1, m.elapsed / m.duration);
-  const x = m.x0 + (m.x1 - m.x0) * t;
-  const y = m.y0 + (m.y1 - m.y0) * t;
+  return { x: m.x0 + (m.x1 - m.x0) * t, y: m.y0 + (m.y1 - m.y0) * t };
+}
+/**
+ * Missile: a short bright streak from the house toward its target. In Halloween mode, candy corn
+ * at the same point, rotated to its heading (R5.8). Either way the flight is unchanged.
+ */
+export function drawMissile(ctx: CanvasRenderingContext2D, m: Missile, halloween = false): void {
+  const t = Math.min(1, m.elapsed / m.duration);
+  const { x, y } = missileHead(m);
+  if (halloween) {
+    drawCandyCorn(ctx, x, y, missileHeading(m));
+    return;
+  }
   const tx = m.x0 + (m.x1 - m.x0) * Math.max(0, t - 0.12);
   const ty = m.y0 + (m.y1 - m.y0) * Math.max(0, t - 0.12);
   ctx.save();

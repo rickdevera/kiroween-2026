@@ -27,6 +27,38 @@ const ev = (id: string, o: Partial<BoardEvent> = {}): BoardEvent => ({
   country: "US",
   ...o,
 });
+describe("placeholder domains (R7.5)", () => {
+  it("leaves .invalid placeholders out of every list and the records", () => {
+    const s = createInsights();
+    recordInsight(s, ev("p1", { domain: "blocked-4.invalid", country: "Unknown" }));
+    recordInsight(s, ev("p2", { domain: "blocked-9.invalid", client: "demo" }));
+    expect(s.domains.size).toBe(0);
+    expect(s.companies.size).toBe(0);
+    expect(s.clients.size).toBe(0);
+    expect(detailsForId(s, "p1")).toBeUndefined();
+    recordInsight(s, ev("r1", { domain: "doubleclick.net" }));
+    expect(topN(s.domains, 5)).toEqual([{ name: "doubleclick.net", count: 1 }]);
+  });
+  it("property: lists never hold a placeholder, real domains still count", () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.oneof(
+            fc.constantFrom("a.com", "b.net"),
+            fc.nat(99).map((n) => `blocked-${n}.invalid`),
+          ),
+        ),
+        (domains) => {
+          const s = createInsights();
+          domains.forEach((d, i) => recordInsight(s, ev(`e${i}`, { domain: d })));
+          for (const name of s.domains.keys()) expect(name.endsWith(".invalid")).toBe(false);
+          const real = domains.filter((d) => !d.endsWith(".invalid")).length;
+          expect([...s.domains.values()].reduce((a, b) => a + b, 0)).toBe(real);
+        },
+      ),
+    );
+  });
+});
 
 describe("insights", () => {
   it("counts top domains, companies, and clients", () => {

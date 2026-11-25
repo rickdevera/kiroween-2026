@@ -51,6 +51,16 @@ export interface FlyingObject {
   explosionMs: number;
 }
 
+/** How a zombie was destroyed: a user shot, an auto-defense missile, or a perimeter detonation. */
+export type DestroyCause = "user" | "auto" | "perimeter";
+/**
+ * One zombie destroyed in a frame (R12.2). Carries only the face it launched with (R4.5) and how
+ * it died, never the domain, so The Fallen panel cannot receive it (R12.1).
+ */
+export interface Destruction {
+  faceIndex?: number;
+  cause: DestroyCause;
+}
 /** A missile in flight from the house toward a fixed target point (canvas pixels). */
 export interface Missile {
   x0: number;
@@ -73,6 +83,12 @@ export interface BoardState {
   shot: number;
   /** Zombies that auto-detonated in the perimeter band. */
   detonated: number;
+  /**
+   * Zombies destroyed since the board last cleared this list, in order. The board clears it at
+   * the start of each frame, so after a frame it is that frame's list (R12.2). It sits beside the
+   * counters above and changes none of them.
+   */
+  destroyed: Destruction[];
   /** Random source in [0,1). Injectable so tests are deterministic. */
   rand: () => number;
   /** Milliseconds since auto-defense last fired. */

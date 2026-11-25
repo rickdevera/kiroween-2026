@@ -3,14 +3,14 @@
  * This file is part of kiroween-2026, a proprietary software product.
  * Unauthorized copying, distribution, or modification is strictly prohibited.
  */
+import { defconLabel } from "./alert.js";
 import type { StatusSnapshot } from "./status.js";
 
-/** Text for the corner HUD: DEFCON and Pi-hole totals only (R6.4). */
+/** Text for the corner HUD: "DEFCON n: LABEL" and Pi-hole totals only (R6.4, R6.5). */
 export function hudText(snap: StatusSnapshot): string {
   const t = snap.totals;
   return (
-    "DEFCON " +
-    snap.defcon +
+    defconLabel(snap.defcon) +
     " | Q " +
     t.queries +
     " | Blocked " +
@@ -24,8 +24,7 @@ export function hudText(snap: StatusSnapshot): string {
 export function hudLabel(snap: StatusSnapshot): string {
   const t = snap.totals;
   return (
-    "DEFCON " +
-    snap.defcon +
+    defconLabel(snap.defcon) +
     ". " +
     t.queries +
     " queries, " +

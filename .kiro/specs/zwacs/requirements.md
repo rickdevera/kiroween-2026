@@ -31,12 +31,19 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 ### R2. Demo mode
 **User story:** As a judge or visitor without Pi-hole, I want to try the app anyway.
 
-1. WHEN no Pi-hole is configured, THE SYSTEM SHALL start in demo mode using bundled, synthetic recorded data.
+1. WHEN no Pi-hole is configured, THE SYSTEM SHALL start in demo mode and replay the bundled sanitized dataset. The synthetic generator SHALL be used only if the bundled dataset is missing.
 2. THE SYSTEM SHALL label demo mode visibly.
 3. THE SYSTEM SHALL be fully usable and testable in demo mode through a public URL.
 4. WHERE recorded data is replayed, THE SYSTEM SHALL support a speed multiplier that changes only when zombies appear. Totals and rates SHALL be computed from the original event timestamps and SHALL NOT change with speed.
 5. WHERE a capture file is supplied, THE SYSTEM SHALL replay it in the same event shape as live, in timestamp order and with original timestamps, and SHALL label the board visibly as a replay.
 6. THE SYSTEM SHALL NOT bundle or commit raw capture files; they stay local and gitignored. The public demo SHALL use only the sanitized dataset.
+7. WHEN the source is a replay, whether the bundled dataset in demo mode or a capture file, THE SYSTEM SHALL send the speed with each event, alongside the existing mode, and SHALL omit it for live and for the synthetic generator. WHERE the speed is above 1, THE SYSTEM SHALL show it next to the mode label (for example "REPLAY 20x" or "DEMO MODE 20x").
+8. WHERE the events carry a replay speed (R2.7), THE SYSTEM SHALL run the status window (R6.1) on replay time: each event SHALL be recorded at its own original timestamp, and "now" for the window SHALL be the timestamp of the latest event received, not the wall clock. In live mode and in the synthetic generator, the status window SHALL keep using the wall clock, unchanged. Speed, the idle-gap cap and looping SHALL NOT change the block rate or DEFCON after any given event (R2.4, R2.9, R2.12, R6.1).
+9. WHERE `REPLAY_MAX_GAP_MS` is set, THE SYSTEM SHALL shorten any gap between two consecutive events that is longer than that value to that value, before the speed is applied. Event timestamps SHALL NOT change. Unset means no cap.
+10. WHERE `REPLAY_START_MS` is set, THE SYSTEM SHALL begin replay that many milliseconds into the capture and SHALL skip earlier events. Totals count from that point. Every pass after the first also begins at that point. Unset means 0.
+11. THE SYSTEM SHALL read the speed from the environment variable `REPLAY_SPEED`, default 1, accepted range 0.1 to 200. WHEN the value is not a number in range, THE SYSTEM SHALL log one error line and use 1.
+12. WHEN replay reaches the last event, THE SYSTEM SHALL start again from the first event and keep going until stopped. Each pass SHALL shift event timestamps forward by the replayed length (from the start point to the last event) plus one average gap, so time never goes backward and rolling windows stay valid, and SHALL give its events unique ids.
+13. THE SYSTEM SHALL build the sanitized dataset so that it keeps the capture's real timing and block rate: every event is kept except local-name and IP-address lookups, each with its offset and its real status (blocked or allowed). A blocked event SHALL keep its real domain only when that domain is on the origin allow-list. Every other kept event SHALL carry a numbered placeholder domain under `.invalid` from a small fixed set (for example `allowed-17.invalid` or `blocked-4.invalid`). The same real domain always maps to the same placeholder. No real allowed domain, no unlisted blocked domain and no client or device name SHALL appear in the dataset (R2.6).
 
 ### R3. Origin mapping
 **User story:** As a user, I want each zombie to come from a plausible place.
@@ -55,7 +62,7 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 
 1. THE SYSTEM SHALL render a world map that fills the entire viewport, with the user's house marked.
 2. WHEN a blocked query arrives, THE SYSTEM SHALL launch a green zombie from its origin toward the house.
-3. WHEN an allowed query arrives, THE SYSTEM SHALL draw a thin, dim, pale-white arc from the house.
+3. WHEN an allowed query arrives, THE SYSTEM SHALL draw a thin, dim, pale-white arc from the house. WHERE Halloween mode is on (R9.7), THE SYSTEM SHALL instead draw a small pumpkin bucket travelling outward from the house, with the same sampling and cap (R4.4). Pumpkin buckets only; no depictions of children. The bucket SHALL differ from a zombie in shape and brightness, not color alone.
 4. THE SYSTEM SHALL cap on-screen objects and draw a representative sample during bursts, with no summary marker. Pi-hole totals SHALL stay exact.
 5. WHEN a zombie launches, THE SYSTEM SHALL display a face selected from the zombie face set based on the normalized domain of the blocked query.
 6. THE SYSTEM SHALL select the same face for the same normalized domain every time, across sessions and restarts.
@@ -72,12 +79,16 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 5. THE SYSTEM SHALL keep a game score equal to the number of zombies the user shot before they auto-detonated. The game score SHALL NOT change any Pi-hole statistic.
 6. THE SYSTEM SHALL show a crosshair that follows the pointer over the map, in place of the default cursor. WHEN the crosshair is over a zombie's hitbox, THE SYSTEM SHALL show a lock-on state. THE SYSTEM SHALL show the normal cursor over the HUD and the drawer.
 7. WHERE the user plays by keyboard, THE SYSTEM SHALL move the same crosshair with the arrow keys and fire with a key (R8.2). Lock-on SHALL NOT rely on color alone or on animation under reduced motion.
+8. WHERE Halloween mode is on (R9.7), THE SYSTEM SHALL draw every missile, whether fired by the user or launched by auto-defense (R5.1, R5.4), as candy corn (three bands: white tip, orange middle, yellow base), rotated to its direction of flight. Hit detection, the hitbox, detonation points, the game score and the Explosion SHALL NOT change (R5.2, R5.3, R5.5).
 
 ### R6. DEFCON and stats
 1. THE SYSTEM SHALL compute a DEFCON level from the block rate over a rolling window.
 2. THE SYSTEM SHALL show Pi-hole totals (queries, blocked, allowed) and, separately, the game score (zombies shot).
 3. A higher block rate SHALL never produce a calmer DEFCON level.
 4. THE SYSTEM SHALL show a compact, small-text HUD in a screen corner at all times, with DEFCON and the Pi-hole totals.
+5. THE SYSTEM SHALL show the DEFCON level in the HUD with a text label ("DEFCON 5: CALM", "DEFCON 4: GUARDED", "DEFCON 3: ALERT", "DEFCON 2: ELEVATED", "DEFCON 1: CRITICAL"). Levels 2 and 1 SHALL also have a border or shape cue, not color alone (R8.3).
+6. WHERE the level is 2 or 1 and has been shown for at least `ALERT_HOLD_MS` (2000), THE SYSTEM SHALL pulse the HUD: 1 pulse per second at level 2 and 1.5 per second at level 1, never above 2 per second. Pulses SHALL be counted together with The Fallen panel's flashes so the total stays within 3 flashes per second (R12.4), and SHALL NOT hide the focus outline. The pulse SHALL stop after the level has been above 2 for `ALERT_HOLD_MS`. The hold and the pulse run on the wall clock, not replay time.
+7. WHERE reduced motion is on, THE SYSTEM SHALL not pulse and SHALL use the static border cue (R8.3). THE SYSTEM SHALL announce a change of level once, politely, through a status region, and not on each pulse. THE SYSTEM SHALL NOT play any sound for a level change (R8.15). The hold SHALL affect only how the level is shown, never how it is computed (R6.1, R6.3).
 
 ### R7. Insight panel
 **User story:** As a user, I want to know what the zombies mean.
@@ -86,12 +97,13 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 2. THE SYSTEM SHALL show a plain-language summary (e.g. "Your TV sent the most zombies today").
 3. WHEN the user selects a list item in the drawer, THE SYSTEM SHALL show its domain, company, origin, and client.
 4. THE SYSTEM SHALL show the insight panel as a side drawer that overlays the map, opened and closed by a dedicated button or a key. Clicking or tapping a zombie SHALL NOT open the drawer; it fires a missile (R5.1).
+5. THE SYSTEM SHALL leave `.invalid` placeholder domains (R2.13) out of the insight lists; they still count in the totals.
 
 ### R8. Accessibility and controls
 1. THE SYSTEM SHALL be fully playable with a single pointer/click input.
 2. THE SYSTEM SHALL support keyboard-only operation.
 3. THE SYSTEM SHALL provide high-contrast colors and a reduced-motion option in which explosions are a simple fade.
-4. WHERE sound exists (optional), THE SYSTEM SHALL provide a mute control and a volume control, with the mute control as a button on the screen, and SHALL default to unmuted.
+4. WHERE sound exists (optional), THE SYSTEM SHALL provide a mute control and a volume control, with the mute control as a button on the screen next to the settings button (R8.18), and SHALL default to unmuted.
 5. THE SYSTEM SHALL let the drawer be opened and closed by keyboard (toggle key, Esc), and SHALL show it without animation under reduced motion.
 6. THE SYSTEM SHALL generate all sound in the browser with the Web Audio API, from synthesized noise and oscillators only (R9.2).
 7. THE SYSTEM SHALL NOT load audio files or third-party samples, SHALL make no network request for sound, and SHALL NOT pass any queried domain name to the audio code (R1.5).
@@ -104,6 +116,14 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 15. THE SYSTEM SHALL play sound only for the user's own actions: the Intercept WHEN the user fires (R8.11) and the Explosion WHEN the crosshair hits a target, that is, a user missile reaches a zombie (R5.2; R8.10). THE SYSTEM SHALL NOT play any sound when a query arrives, when a zombie launches from its origin, or when an allowed arc is drawn (R4.2, R4.3), and SHALL NOT play sound for auto-detonation (R5.3, R5.4) unless the auto-detonation sound option is on (R8.16).
 16. THE SYSTEM SHALL provide an option to play sound when a zombie auto-detonates (R5.3, R5.4), playing the same Explosion a hit by clicking plays (R8.10, R8.15). The option SHALL default to on.
 17. THE SYSTEM SHALL NOT play more than 5 sound effects at once.
+18. THE SYSTEM SHALL show a settings button (gear icon) in the top-right corner. WHEN the user activates it by pointer or by the `s` key, THE SYSTEM SHALL open a centered dialog holding these options, with their current labels and behavior unchanged: auto-defense, high contrast, reduced motion, volume, ambient hum, auto-detonation sound, and Halloween mode (R9.7). THE SYSTEM SHALL remove those controls from the main screen, except the mute button (R8.4).
+19. THE SYSTEM SHALL make the dialog operable by keyboard: focus moves into it and stays inside it while open, Esc closes it, and focus returns to the settings button on close. It SHALL be labelled as a dialog for assistive technology (R8.2, R8.5).
+20. THE SYSTEM SHALL NOT fire a missile or move the crosshair for key presses made while the dialog has focus. Space and Enter operate the dialog's controls only (R5.1, R5.7).
+21. THE SYSTEM SHALL have at most one of the settings dialog and the insight drawer open at a time: opening one closes the other. The normal cursor SHALL show over the dialog (R5.6). While the dialog has focus, the `s` key SHALL close it and the `h` and `i` keys SHALL do nothing.
+22. THE SYSTEM SHALL keep the board running while the dialog is open.
+23. WHERE reduced motion is on, THE SYSTEM SHALL show the dialog without animation (R8.5).
+24. THE SYSTEM SHALL treat a click or key press on the settings button as the first user action for starting audio (R8.8).
+25. THE SYSTEM SHALL remember in browser storage only the settings the user has changed, never a domain or any traffic data, so a setting the user never touched keeps following its default or the browser's own preference (reduced motion and contrast, R8.3). The `halloween` URL parameter (R9.7) SHALL override a stored Halloween value. WHEN nothing is stored, THE SYSTEM SHALL use the specified defaults (unmuted, Halloween mode on). WHEN storage is unavailable, THE SYSTEM SHALL keep working with the defaults.
 
 ### R9. Theme
 1. THE SYSTEM SHALL use a green-phosphor command-center look with fun-spooky zombie art (original, not copied from any game or brand), with pale white reserved for allowed traffic.
@@ -112,6 +132,8 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 4. WHEN the hum (R8.13) starts, THE SYSTEM SHALL start one slow rolling bar over the scanlines, with a sweep time equal to the hum cycle. Before the hum starts, only the static scanlines show. THE SYSTEM SHALL pause the bar while the hum is toggled off.
 5. WHEN a user missile reaches a zombie (R5.2) or a zombie auto-detonates (R5.3, R5.4), THE SYSTEM SHALL briefly surge the scanlines (darker lines, brighter bar, about 100 ms) with a one-to-two-frame brightness blip, at most once per minimum gap. The flicker SHALL play whether or not sound is muted and whether or not the auto-detonation sound option (R8.16) is on, and SHALL be lighter for auto-detonation.
 6. WHERE reduced motion is on, THE SYSTEM SHALL show static scanlines only, with no rolling bar, surge or blip.
+7. THE SYSTEM SHALL provide a Halloween mode that applies R4.3, R5.8 and R12. It SHALL be on by default and SHALL be switchable by the `h` key, a URL parameter (`halloween=0` or `halloween=1`) and the settings dialog (R8.18). With it off, the board uses the original look.
+8. Halloween art and names SHALL be original or generic shapes. No third-party film, game or brand names, characters or logos in the UI, README or video (R9.2).
 
 ### R10. Packaging
 1. THE REPO SHALL include an open-source license, install instructions, and a `.kiro` directory.
@@ -132,6 +154,19 @@ Primary user: a Pi-hole owner who wants to see and understand what their network
 10. THE ADD-ON SHALL take all behavior (seed sites, crawl depth, delay range, run duration, Pi-hole DNS address) from a mounted config file or environment variables, never baked into the image.
 11. THE ADD-ON SHALL use one browser with 1-2 concurrent pages.
 12. THE ADD-ON SHALL support multiple instances, one per machine, each with its own seed profile and its own client address in the Pi-hole log.
+
+### R12. The Fallen panel
+**User story:** As a viewer, I want a brief memorial of each zombie that dies, with a running count of confirmed hits.
+
+1. WHERE Halloween mode is on (R9.7), THE SYSTEM SHALL show a translucent panel in the lower-left corner of the map. The panel SHALL show the face image of a destroyed zombie, and SHALL show no other text except the Confirmed hits count (R12.7). The face SHALL be the one the zombie was launched with (R4.5), and the panel SHALL NOT receive the domain name.
+2. WHEN a zombie is destroyed, THE SYSTEM SHALL queue its face. THE SYSTEM SHALL show it after the explosion finishes (about EXPLOSION_DURATION_MS) with a gentle brightness flash on the incoming face, then hold it, then fade it. Panel timing uses the wall clock, not replay time.
+3. THE SYSTEM SHALL cap the queue at 3 entries and SHALL NOT show a face more than 2 s after its destruction. WHEN a limit is reached, THE SYSTEM SHALL drop the oldest entry. Dropped faces SHALL NOT change any counter.
+4. THE SYSTEM SHALL space faces at least 1 s apart, SHALL use a flash that never reaches full white, and SHALL keep total flashing, including the HUD pulse (R6.6), within 3 flashes in any second.
+5. WHERE reduced motion is on, THE SYSTEM SHALL use a fade only, with no brightness flash (R8.3).
+6. THE SYSTEM SHALL NOT intercept pointer input over the panel, SHALL hide it on small screens, and SHALL keep it clear of the HUD (top left), the settings and mute buttons (top right) and the drawer.
+7. THE SYSTEM SHALL show a "Confirmed hits" count on the panel: the number of zombies drawn and then destroyed on the board, by user shot, by auto-defense missile or by perimeter detonation (R5.2, R5.3, R5.4). It SHALL be separate from the Pi-hole totals and the game score and SHALL NOT change either (R6.2). Because of the cap and sampling (R4.4), it MAY be lower than the Pi-hole blocked total, and SHALL be labelled "Confirmed hits". The count SHALL be readable text, not a live region, and SHALL stay visible between faces.
+8. THE SYSTEM SHALL keep the panel and the count from changing any Pi-hole statistic, the game score or DEFCON.
+9. THE SYSTEM SHALL change from one face to the next with a crossfade of `CROSSFADE_MS` (400): the outgoing face fades out while the incoming face fades in, with no blank frame and no hard cut between them, and the two opacities add to 1 throughout. WHEN the queue is empty, THE SYSTEM SHALL fade the last face out over `CROSSFADE_MS`. Under reduced motion the crossfade stays (it is a fade, R8.3).
 
 ## Optional (stretch): hardware
 - H1. WHERE an AtomS3 acts as a mouse, tilt SHALL pan the map and a touch button SHALL launch a missile.
