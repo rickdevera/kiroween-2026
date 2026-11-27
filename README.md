@@ -72,7 +72,7 @@ The backend authenticates with Pi-hole using your app password. The password is 
 
 ## Run (demo mode)
 
-No Pi-hole required. The app plays synthetic zombies and labels the board **DEMO MODE**.
+No Pi-hole required. The app replays the bundled sanitized dataset, `data/demo-dataset.json`, at its real capture dates and labels the board **DEMO MODE**. A replay clock under the label shows the local date and time of the latest event. The dataset keeps the capture's real timing and block rate, but holds no real allowed domain and no client or device name. The replay loops until you stop it. Synthetic zombies are used only when the dataset file is missing.
 
 ```bash
 cp .env.example .env
@@ -102,11 +102,29 @@ Set the path in `.env`:
 REPLAY_FILE=data/capture/capture.jsonl
 ```
 
-Then start both processes as above. Replay wins over Pi-hole settings and `DEMO_MODE`. It never records a new capture. If the file cannot be read, the backend prints an error and exits.
+Then start both processes as above. Replay wins over Pi-hole settings and `DEMO_MODE`. It never records a new capture. If the file cannot be read, the backend prints an error and exits. The replay loops, and the same replay clock shows under the **REPLAY** label.
+
+## Replay speed, gaps and start time
+
+Demo mode and capture replay both read three settings:
+
+- `REPLAY_SPEED` plays faster or slower (0.1 to 200). Above 1, the label shows it, for example **DEMO MODE 20x**. Totals, block rate and DEFCON use the original event times, so they do not change with speed.
+- `REPLAY_MAX_GAP_MS` caps the wait between events. Use it for long quiet stretches in a capture, such as a night with no traffic. Event times do not change; the replay clock jumps ahead.
+- `REPLAY_START_MS` starts that many ms into the capture. To start at a date, let the `replay:start` script work out the offset:
+
+  ```bash
+  REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+  export REPLAY_START_MS
+  DEMO_MODE=true REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
+  ```
+
+  The usage is `npm run replay:start -- <date> [<file>]`. `<file>` defaults to `data/demo-dataset.json`; for a capture replay, pass the `REPLAY_FILE` path. The offset is the target epoch ms minus the dataset's `startTime`, or minus the earliest capture record time for a capture file. A date with no zone is local time.
+
+Details: [docs/getting-started.md](docs/getting-started.md#replay-speed-gaps-and-start-time). For a run-and-test checklist, see [docs/runbook.md](docs/runbook.md).
 
 ## Environment variables
 
-All of these are in `.env.example`.
+All of these except the three `REPLAY_SPEED`, `REPLAY_MAX_GAP_MS` and `REPLAY_START_MS` rows are in `.env.example`. Set those three in `.env` or on the command line.
 
 | Variable | Description |
 |---|---|
@@ -117,6 +135,9 @@ All of these are in `.env.example`.
 | `CAPTURE_MODE` | `true` records live queries to `data/capture/capture.jsonl`. Live mode only |
 | `REPLAY_FILE` | Path to a local capture file to replay. No default |
 | `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root |
+| `REPLAY_SPEED` | Replay speed multiplier. Default `1`, range `0.1` to `200`. An invalid value logs one line and uses `1` |
+| `REPLAY_MAX_GAP_MS` | Cap on the wait between events, applied before speed. Unset means no cap |
+| `REPLAY_START_MS` | Start offset into the capture, in ms. Unset means `0` |
 
 ## npm scripts
 
@@ -127,6 +148,7 @@ Manual pages: every script in `package.json` has a full entry in [MANPAGES.md](M
 - [`build`](MANPAGES.md#build): compile the backend and bundle the frontend
 - [`build:dataset`](MANPAGES.md#builddataset): build `data/origins.json`
 - [`build:demo-dataset`](MANPAGES.md#builddemo-dataset): build `data/demo-dataset.json` from a capture file
+- [`replay:start`](MANPAGES.md#replaystart): print the `REPLAY_START_MS` offset for a date
 - [`capture:summary`](MANPAGES.md#capturesummary): print statistics for a capture file
 - [`capture:backfill`](MANPAGES.md#capturebackfill): pull Pi-hole query history into the capture file
 - [`test`](MANPAGES.md#test): run the tests once

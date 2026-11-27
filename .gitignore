@@ -7,6 +7,6 @@ coverage/
 .DS_Store
 data/origins.json
 data/capture/
-docs/execution/
 scratch/
 *.zip
+scratch/

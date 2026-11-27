@@ -30,9 +30,11 @@ Runs `tsx watch --env-file-if-exists=.env src/server/index.ts`. Restarts when a 
 
 At startup it loads the origin dataset and prints one line: `[mapper] Loaded <count> origin entries from <path>`, or a `[mapper] WARNING:` line when the dataset is missing, unreadable, or empty. It then picks one source:
 
-1. Replay, when `REPLAY_FILE` is set. Prints `[replay] Starting replay of <file>: <count> events.` Exits with status 1 if the file cannot be read. Never records a capture.
-2. Demo, when `DEMO_MODE=true` or `PIHOLE_URL` is empty. Prints `[server] Starting in DEMO MODE — no Pi-hole configured.` and emits one synthetic event per second.
+1. Replay, when `REPLAY_FILE` is set. Prints `[replay] Replaying <file>: <count> events at <speed>x, start <ms> ms, <no gap cap | gap cap <ms> ms>, looping.` Exits with status 1 if the file cannot be read. Never records a capture.
+2. Demo, when `DEMO_MODE=true` or `PIHOLE_URL` is empty. Prints `[server] Starting in DEMO MODE — no Pi-hole configured.`, then replays the bundled sanitized dataset `data/demo-dataset.json` at its real capture dates and prints `[demo] Replaying <path>: <count> events at <speed>x, start <ms> ms, <no gap cap | gap cap <ms> ms>, looping.` Only when that file is missing or unusable, it prints `[demo] No usable dataset at <path>; using the synthetic generator.` and emits one synthetic event per second.
 3. Live Pi-hole otherwise. Checks the app password, exits with status 1 if auth fails, then polls Pi-hole every 5 seconds starting from one minute ago.
+
+Both replays (1 and the dataset in 2) loop: after the last event they start again from `REPLAY_START_MS`, with later timestamps and new ids, until stopped. Each replayed event carries the speed, which the board shows next to the label when it is above 1 (`DEMO MODE 20x`, `REPLAY 20x`), and the board shows a replay clock with the local date and time of the latest event under the label. Live mode and the synthetic generator carry no speed and show no clock.
 
 Events go to the browser over Server-Sent Events on `PORT`.
 
@@ -49,11 +51,15 @@ none
 - `CAPTURE_MODE`: `true` records live queries. Live mode only.
 - `REPLAY_FILE`: capture file to replay. No default.
 - `ORIGINS_FILE`: origin dataset path, resolved against the working directory. Default `data/origins.json`.
+- `REPLAY_SPEED`: replay speed multiplier. Default 1, range 0.1 to 200. An invalid value logs one line and uses 1. Changes only when zombies appear; totals, block rate and DEFCON use the original event times.
+- `REPLAY_MAX_GAP_MS`: cap on the wait between events, applied before speed. Unset means no cap. Use it to skip long quiet stretches in a capture. Event times do not change. A value that is not a positive number logs one line and means no cap.
+- `REPLAY_START_MS`: start offset into the capture, in ms. Unset means 0. Earlier events are skipped, and every loop pass starts at the same point. A value that is not a number 0 or above logs one line and means 0. See [replay:start](#replaystart) to get the offset for a date.
 
 **FILES**
 
 - `.env`: read when present.
 - `data/origins.json`, or the `ORIGINS_FILE` path: read at startup.
+- `data/demo-dataset.json`: read in demo mode.
 - The `REPLAY_FILE` path: read in replay mode.
 - `data/capture/capture.jsonl`: appended to in live mode when `CAPTURE_MODE=true`. Events already in the file (same id) are not written again.
 
@@ -68,6 +74,14 @@ DEMO_MODE=true npm run dev:server
 
 # Replay a capture with its own origin dataset
 REPLAY_FILE=data/capture/capture.jsonl ORIGINS_FILE=data/capture/origins-replay.json npm run dev:server
+
+# Demo mode at 20x, with waits between events capped at 5 s
+DEMO_MODE=true REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
+
+# Demo mode from a date
+REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+export REPLAY_START_MS
+DEMO_MODE=true npm run dev:server
 ```
 
 ### dev:client
@@ -232,6 +246,61 @@ npm run build:demo-dataset -- --list
 
 # Another capture file and output path
 npm run build:demo-dataset -- data/capture/capture-burst.jsonl data/demo-burst.json
+```
+
+### replay:start
+
+**NAME**
+
+`replay:start` - print the `REPLAY_START_MS` offset for a date
+
+**SYNOPSIS**
+
+```
+npm run replay:start -- <date> [<file>]
+```
+
+**DESCRIPTION**
+
+Runs `tsx scripts/replay-start.ts`. Reads the replay file with the backend's own readers, finds the time of its first event, and prints the offset of `<date>` from that time, in ms. Prints only the number on stdout, so the output can go straight into `REPLAY_START_MS`. Use `npm run -s` so npm adds nothing to stdout.
+
+The formula:
+
+- Dataset (any file that does not end in `.jsonl`): `REPLAY_START_MS` = target epoch ms minus the dataset's `startTime`. A dataset with no `startTime` uses the backend's fixed anchor, 2025-10-31T00:00:00Z.
+- Capture file (`.jsonl`): `REPLAY_START_MS` = target epoch ms minus the earliest capture record time.
+
+This is the same point the backend measures `REPLAY_START_MS` from.
+
+On an error, prints one line starting with `[replay:start]` on stderr, prints nothing on stdout, and exits with status 1. Errors: no date or extra arguments (prints the usage), a date that cannot be parsed, a date before the first event or after the last, a missing or unreadable file, or a file with no events. Error lines name only the path or the boundary time, never a domain, client or capture line. Local file I/O only. Makes no network call.
+
+**OPTIONS**
+
+- `date`: first positional argument. Required. ISO 8601 date or date-time, for example `2026-11-21` or `2026-11-21T18:00`. Seconds and milliseconds are optional. With no zone it is local time (a date alone is local midnight). `Z`, `+HH:MM`, `+HHMM` or `+HH` (or `-`) means that zone. Out-of-range fields, such as `2026-02-30` or `24:00`, cannot be parsed.
+- `file`: second positional argument. Replay file to read, resolved against the working directory. Default `data/demo-dataset.json`.
+
+**ENVIRONMENT**
+
+none. The script does not read `REPLAY_FILE`. Pass that path as `file`.
+
+**FILES**
+
+- `data/demo-dataset.json`, or `file`: read.
+
+**EXAMPLES**
+
+```bash
+# Offset into the bundled dataset for 18:00 local time
+npm run -s replay:start -- 2026-11-21T18:00
+
+# The same, straight into the variable, then start demo mode
+REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+export REPLAY_START_MS
+DEMO_MODE=true npm run dev:server
+
+# A capture file. Use the same path as REPLAY_FILE
+REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00 data/capture/capture.jsonl)
+export REPLAY_START_MS
+REPLAY_FILE=data/capture/capture.jsonl npm run dev:server
 ```
 
 ### capture:summary
