@@ -48,9 +48,8 @@ Both manual (click to fire) and auto-defense (toggle, default off) as per Decisi
 |---|---|
 | `PIHOLE_URL` | Base URL of the Pi-hole v6 instance |
 | `PIHOLE_PASSWORD` | Pi-hole app password |
-| `DEMO_MODE` | Set to `true` to force demo source regardless of Pi-hole config |
 | `PORT` | Backend HTTP port (default 3000) |
-| `REPLAY_FILE` | Path to a local capture file to replay. No default. Nothing is picked automatically |
+| `REPLAY_FILE` | Path to a local capture file to replay. Wins over `PIHOLE_URL`. No default. When it and `PIHOLE_URL` are both unset, the bundled `data/demo-dataset.json` is replayed (R2.1) |
 | `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root (R3.6) |
 | `REPLAY_SPEED` | Replay speed multiplier. Default 1, range 0.1 to 200. An invalid value logs one line and uses 1 (R2.11) |
 | `REPLAY_MAX_GAP_MS` | Cap on the wait between events, applied before speed. Unset means no cap (R2.9) |

@@ -21,9 +21,9 @@ Fun-spooky, not creepy. The app is a game-y dashboard for home-network nerds. Zo
 - No NORAD, WarGames, or other trademark names in public-facing UI copy.
 - Zombie vocabulary is fine: zombie, horde, intercept, breach, defense. Keep it playful.
 
-## Demo mode label
+## Replay label
 
-When the app is running on bundled synthetic data (R2.2), it MUST display a visible label — e.g. "DEMO MODE" — so no viewer mistakes the display for live data. This label must appear prominently on the board, not buried in a settings panel.
+When the app is replaying recorded or synthetic data (R2.2), it MUST display a visible REPLAY label so no viewer mistakes the display for live data. This label must appear prominently on the board, not buried in a settings panel.
 
 ## Kid-safe standard
 

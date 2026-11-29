@@ -17,14 +17,14 @@ kiroween-2026/
 ├── src/
 │   ├── server/            # Node backend
 │   │   ├── pihole/        # Pi-hole v6 client (auth, poll, classify)
-│   │   ├── demo/          # Demo source (synthetic event replay)
+│   │   ├── demo/          # Replay source, bundled dataset, synthetic fallback
 │   │   ├── normalizer/    # Query normalizer (lowercase, registrable domain)
 │   │   ├── mapper/        # Origin mapper (Phase 2+)
 │   │   ├── stream/        # SSE / event stream to browser
 │   │   └── index.ts       # Backend entry point
 │   └── client/            # Vite browser app
 │       ├── board/         # Canvas map + game loop
-│       ├── status/        # Status engine + DEFCON
+│       ├── status/        # Status engine + Threat Level
 │       ├── insights/      # Insight panel
 │       ├── settings/      # Settings component
 │       └── main.ts        # Browser entry point
