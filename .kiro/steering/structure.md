@@ -1,7 +1,6 @@
 <!--
-Copyright (c) 2025 Richard Devera. All rights reserved.
-This file is part of kiroween-2026, a proprietary software product.
-Unauthorized copying, distribution, or modification is strictly prohibited.
+  Copyright (c) 2026 Richard Devera
+  SPDX-License-Identifier: MIT
 -->
 
 ---
@@ -69,4 +68,4 @@ kiroween-2026/
 
 ## Copyright headers
 
-Every new `.ts`, `.tsx`, `.js`, `.css`, `.scss`, `.yaml`, and `.yml` file starts with the project copyright header as required by the copyright-headers steering rule.
+Every new `.ts`, `.tsx`, `.js`, `.css`, `.scss`, `.html`, `.md`, `.yaml`, and `.yml` file starts with the MIT SPDX header defined in `.kiro/steering/license-header.md`.

@@ -1,7 +1,6 @@
 <!--
-Copyright (c) 2025 Richard Devera. All rights reserved.
-This file is part of kiroween-2026, a proprietary software product.
-Unauthorized copying, distribution, or modification is strictly prohibited.
+  Copyright (c) 2026 Richard Devera
+  SPDX-License-Identifier: MIT
 -->
 
 # Getting started with ZWACS
@@ -70,7 +69,7 @@ The backend picks its data source when it starts, in this order:
 
 ## Way 1: Demo mode (no Pi-hole)
 
-The board runs on bundled synthetic zombies. Nothing on your network is shown.
+The board replays the bundled sanitized dataset, `data/demo-dataset.json`. It keeps the real timing and block rate of a recorded capture, at the capture's real dates, but holds no real allowed domain and no client or device name. Nothing on your network is shown.
 
 In `.env`, use either of these:
 
@@ -80,7 +79,19 @@ DEMO_MODE=true
 
 or leave `PIHOLE_URL` empty. Then start the two processes.
 
-The backend logs `Starting in DEMO MODE`, and the board shows a **DEMO MODE** label. The label is there so nobody mistakes the zombies for live traffic.
+The backend logs `Starting in DEMO MODE`, then one line like this:
+
+```
+[demo] Replaying <path to data/demo-dataset.json>: <count> events at 1x, start 0 ms, no gap cap, looping.
+```
+
+The board shows a **DEMO MODE** label. The label is there so nobody mistakes the zombies for live traffic. When the dataset reaches its last event, it starts again from the first (or from `REPLAY_START_MS`), and keeps going until you stop the backend.
+
+If `data/demo-dataset.json` is missing or unusable, the backend logs `[demo] No usable dataset at <path>; using the synthetic generator.` and emits one synthetic zombie per second instead.
+
+### The replay clock
+
+When the board plays recorded data (the demo dataset or a capture file), a clock line sits right under the **DEMO MODE** or **REPLAY** label. It shows the local date and time of the latest event, as `YYYY-MM-DD HH:MM:SS`, and changes at most once per second. After a loop, it goes back to the capture's own date. The clock is hidden in live mode and for synthetic zombies. It is display only and changes no count, score or DEFCON.
 
 ## Way 2: Live Pi-hole
 
@@ -121,9 +132,74 @@ In `.env`, set the path:
 REPLAY_FILE=data/capture/capture.jsonl
 ```
 
-Then start the two processes. The backend logs `Starting replay of <file>`, and the board shows a **REPLAY** label.
+Then start the two processes. The backend logs `[replay] Replaying <file>: <count> events at 1x, start 0 ms, no gap cap, looping.`, and the board shows a **REPLAY** label with the replay clock under it.
 
-Replay wins over everything else. It ignores Pi-hole settings and `DEMO_MODE`, it never records a new capture, and it never falls back to synthetic zombies. If the file cannot be read, the backend prints an error and exits.
+Replay wins over everything else. It ignores Pi-hole settings and `DEMO_MODE`, it never records a new capture, and it never falls back to synthetic zombies. If the file cannot be read, the backend prints an error and exits. Like demo mode, it loops until you stop it.
+
+## Replay speed, gaps and start time
+
+These three settings apply to both demo mode and a `REPLAY_FILE` replay. Live mode ignores them.
+
+| Variable | What it does |
+|---|---|
+| `REPLAY_SPEED` | Speed multiplier. Default `1`, range `0.1` to `200`. An invalid value logs one line and uses `1` |
+| `REPLAY_MAX_GAP_MS` | Cap on the wait between events, in ms, applied before the speed. Unset means no cap |
+| `REPLAY_START_MS` | Start offset into the capture, in ms. Unset means `0` |
+
+Speed changes only how fast zombies appear. Totals, the block rate and DEFCON come from the original event times, so they are the same at any speed. When the speed is above 1, the label shows it, for example **DEMO MODE 20x** or **REPLAY 20x**.
+
+An invalid value logs one line and the backend keeps running:
+
+- `REPLAY_SPEED` that is not a number from 0.1 to 200: `[replay] REPLAY_SPEED="abc" is not a number from 0.1 to 200; using 1.`
+- `REPLAY_MAX_GAP_MS` that is not a positive number: no cap.
+- `REPLAY_START_MS` that is not a number 0 or above: start at 0.
+
+### Skip long quiet stretches
+
+A capture can have long stretches with no queries, for example overnight or while the network was off. Replay waits through them. At 1x a 10-hour gap is 10 hours of empty board, and even at 200x it is 3 minutes.
+
+`REPLAY_MAX_GAP_MS` shortens any wait longer than its value to that value, before the speed applies. Event times do not change, so totals and DEFCON stay the same, and the replay clock jumps ahead across the gap.
+
+```bash
+REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
+```
+
+### Start at a date
+
+`REPLAY_START_MS` is an offset, not a date. To get the offset for a date, run:
+
+```bash
+npm run replay:start -- <date> [<file>]
+```
+
+- `<date>` is ISO 8601, for example `2026-11-21T18:00`. With no zone it is local time. With `Z` or an offset such as `+01:00` it is that zone.
+- `<file>` defaults to `data/demo-dataset.json`. For a capture replay, pass the same file you set as `REPLAY_FILE`. The script does not read `REPLAY_FILE`.
+
+The script prints only the number, so you can capture it in the shell. Use `-s` so npm prints nothing else:
+
+```bash
+# Terminal 1: demo mode from a date, at 20x
+REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+export REPLAY_START_MS
+DEMO_MODE=true REPLAY_SPEED=20 npm run dev:server
+```
+
+For a capture file:
+
+```bash
+REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00 data/capture/capture.jsonl)
+export REPLAY_START_MS
+REPLAY_FILE=data/capture/capture.jsonl npm run dev:server
+```
+
+The formula:
+
+- For the dataset: `REPLAY_START_MS` = target epoch ms minus the dataset's `startTime`.
+- For a capture file (`.jsonl`): `REPLAY_START_MS` = target epoch ms minus the earliest capture record time.
+
+When the date cannot be parsed, is before the start, is after the last event, or the file is missing, the script prints one `[replay:start]` line on stderr, prints nothing on stdout, and exits with status 1.
+
+Every loop pass also begins at `REPLAY_START_MS`, and totals count from that point.
 
 ### Build a new ORIGINS_FILE for a replay
 
@@ -187,14 +263,14 @@ Each example starts from the repo folder, and each uses two terminals. The first
 npm install
 npm run build:dataset
 
-# Terminal 1: backend, synthetic zombies
+# Terminal 1: backend, replays the bundled sanitized dataset
 DEMO_MODE=true npm run dev:server
 
 # Terminal 2: frontend
 npm run dev:client
 ```
 
-Open `http://localhost:5173`. The board shows the **DEMO MODE** label.
+Open `http://localhost:5173`. The board shows the **DEMO MODE** label and the replay clock under it. To play it faster, start the backend with `DEMO_MODE=true REPLAY_SPEED=20 npm run dev:server`. The label then reads **DEMO MODE 20x**.
 
 ### Example 2: Run replay
 
@@ -239,5 +315,8 @@ Open `http://localhost:5173`. The board shows no source label. Use your own Pi-h
 | `CAPTURE_MODE` | `true` records live queries. Live mode only |
 | `REPLAY_FILE` | Path to a capture file to replay |
 | `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root |
+| `REPLAY_SPEED` | Replay speed multiplier. Default `1`, range `0.1` to `200`. An invalid value logs one line and uses `1` |
+| `REPLAY_MAX_GAP_MS` | Cap on the wait between events, applied before speed. Unset means no cap |
+| `REPLAY_START_MS` | Start offset into the capture, in ms. Unset means `0` |
 
 For the components, the privacy boundary, and the datasets behind these settings, see [architecture.md](architecture.md).

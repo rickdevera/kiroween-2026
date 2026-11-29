@@ -1,7 +1,6 @@
 /**
- * Copyright (c) 2025 Richard Devera. All rights reserved.
- * This file is part of kiroween-2026, a proprietary software product.
- * Unauthorized copying, distribution, or modification is strictly prohibited.
+ * Copyright (c) 2026 Richard Devera
+ * SPDX-License-Identifier: MIT
  */
 /**
  * Replay source (R2.1, R2.4, R2.5, R2.6, R2.9-R2.12).

@@ -1,7 +1,6 @@
 /**
- * Copyright (c) 2025 Richard Devera. All rights reserved.
- * This file is part of kiroween-2026, a proprietary software product.
- * Unauthorized copying, distribution, or modification is strictly prohibited.
+ * Copyright (c) 2026 Richard Devera
+ * SPDX-License-Identifier: MIT
  */
 /** One zombie face in the manifest. Code never hardcodes file names; it reads these entries. */
 export interface FaceEntry {

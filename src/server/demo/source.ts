@@ -1,7 +1,6 @@
 /**
- * Copyright (c) 2025 Richard Devera. All rights reserved.
- * This file is part of kiroween-2026, a proprietary software product.
- * Unauthorized copying, distribution, or modification is strictly prohibited.
+ * Copyright (c) 2026 Richard Devera
+ * SPDX-License-Identifier: MIT
  */
 
 /**
@@ -115,11 +114,7 @@ function nextId(): string {
 }
 
 /** Generate a single synthetic QueryEvent. */
-export function generateEvent(
-  rand: () => number,
-  blockedRatio: number,
-  now?: number,
-): QueryEvent {
+export function generateEvent(rand: () => number, blockedRatio: number, now?: number): QueryEvent {
   const isBlocked = rand() < blockedRatio;
   const domain = isBlocked
     ? pickRandom(DEMO_BLOCKED_DOMAINS, rand)

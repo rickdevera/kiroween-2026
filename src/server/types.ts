@@ -1,7 +1,6 @@
 /**
- * Copyright (c) 2025 Richard Devera. All rights reserved.
- * This file is part of kiroween-2026, a proprietary software product.
- * Unauthorized copying, distribution, or modification is strictly prohibited.
+ * Copyright (c) 2026 Richard Devera
+ * SPDX-License-Identifier: MIT
  */
 
 /**
@@ -25,9 +24,7 @@ export interface QueryEvent {
  * Discriminated result type used by the Pi-hole client for each operation.
  * Avoids throwing across async boundaries for expected failure modes.
  */
-export type Result<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: PiholeError };
+export type Result<T> = { ok: true; value: T } | { ok: false; error: PiholeError };
 
 /** Structured errors returned by the Pi-hole client. */
 export type PiholeError =

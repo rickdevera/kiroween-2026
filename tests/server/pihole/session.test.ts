@@ -1,7 +1,6 @@
 /**
- * Copyright (c) 2025 Richard Devera. All rights reserved.
- * This file is part of kiroween-2026, a proprietary software product.
- * Unauthorized copying, distribution, or modification is strictly prohibited.
+ * Copyright (c) 2026 Richard Devera
+ * SPDX-License-Identifier: MIT
  */
 /**
  * Session handling tests. Uses the real pihole-js SDK with a fake fetch, so the
