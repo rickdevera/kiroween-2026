@@ -30,7 +30,7 @@ describe("placeholder domains (R7.5)", () => {
   it("leaves .invalid placeholders out of every list and the records", () => {
     const s = createInsights();
     recordInsight(s, ev("p1", { domain: "blocked-4.invalid", country: "Unknown" }));
-    recordInsight(s, ev("p2", { domain: "blocked-9.invalid", client: "demo" }));
+    recordInsight(s, ev("p2", { domain: "blocked-9.invalid", client: "c" }));
     expect(s.domains.size).toBe(0);
     expect(s.companies.size).toBe(0);
     expect(s.clients.size).toBe(0);

@@ -5,12 +5,12 @@
 /**
  * Replay clock line (R2.7, R2.12).
  *
- * WHERE the events carry a replay speed, a small line below the DEMO MODE / REPLAY label shows
+ * WHERE the events carry a replay speed, a small line below the REPLAY label shows
  * the real local date and time of the latest event received, e.g. "2026-11-19 14:03:27".
  * After a loop pass it shows the capture's own time (event time minus the pass shift); the
  * status clock keeps the shifted time. The text changes at most once per second on the wall
  * clock. Hidden for live and for the synthetic generator (no speed). Display only: it reads no
- * counter and changes no statistic, score or DEFCON. Pure state, no DOM, no network.
+ * counter and changes no statistic, score or Threat Level. Pure state, no DOM, no network.
  */
 
 /** Minimum wall-clock time between two text changes. */

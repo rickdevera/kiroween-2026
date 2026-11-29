@@ -6,7 +6,7 @@ import { CANDY_CORN_LENGTH_PX, drawCandyCorn, drawPumpkinBucket } from "../board
 /**
  * Halloween legend: two static rows below The Fallen panel naming the two Halloween sprites.
  * Each icon is drawn with the board's own sprite code. It is shown only with Halloween mode on,
- * has no animation, and reads and changes no statistic, score or DEFCON.
+ * has no animation, and reads and changes no statistic, score or Threat Level.
  */
 export type LegendIcon = "bucket" | "candy";
 export const LEGEND_ROWS: readonly { icon: LegendIcon; label: string }[] = [

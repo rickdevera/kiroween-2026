@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   DATASET_ANCHOR_MS,
+  DATASET_CLIENT,
   DEFAULT_DEMO_DATASET_PATH,
   ReplaySource,
   datasetAnchor,
@@ -257,14 +258,14 @@ describe("bundled dataset (R2.1, R2.13)", () => {
         id: "ds-0",
         time: DATASET_ANCHOR_MS,
         domain: "tracker.com",
-        client: "demo",
+        client: DATASET_CLIENT,
         status: "blocked",
       },
       {
         id: "ds-1",
         time: DATASET_ANCHOR_MS + 250,
         domain: "allowed-3.invalid",
-        client: "demo",
+        client: DATASET_CLIENT,
         status: "allowed",
       },
     ]);

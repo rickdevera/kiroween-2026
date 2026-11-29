@@ -8,7 +8,8 @@
  */
 import type { BoardEvent } from "../board/types.js";
 
-export type StreamMode = "live" | "demo" | "replay";
+/** "live" or "replay" only (R2.2). Any other mode, including the removed demo mode, is invalid. */
+export type StreamMode = "live" | "replay";
 
 export interface StreamMessage {
   event: BoardEvent;
@@ -21,7 +22,7 @@ export interface StreamMessage {
   passShiftMs?: number;
 }
 
-const MODES: ReadonlyArray<string> = ["live", "demo", "replay"];
+const MODES: ReadonlyArray<string> = ["live", "replay"];
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -57,13 +58,12 @@ export function parseStreamMessage(data: string): StreamMessage | undefined {
 }
 
 /**
- * Text for the on-board source label. Live shows none (R2.2, R2.5). A replay speed above 1
- * shows beside the label, e.g. "DEMO MODE 20x" or "REPLAY 20x" (R2.7).
+ * Text for the on-board source label: REPLAY for any replay, none for live (R2.2, R2.5). A
+ * replay speed above 1 shows beside the label, e.g. "REPLAY 20x" (R2.7).
  */
 export function modeLabel(mode: StreamMode, speed?: number): string | null {
-  const base = mode === "demo" ? "DEMO MODE" : mode === "replay" ? "REPLAY" : null;
-  if (base === null) return null;
-  return speed !== undefined && speed > 1 ? `${base} ${speed}x` : base;
+  if (mode !== "replay") return null;
+  return speed !== undefined && speed > 1 ? `REPLAY ${speed}x` : "REPLAY";
 }
 
 /** Backend stream URL: same host as the page, backend port 3000. */

@@ -5,7 +5,8 @@
 /**
  * Replay source (R2.1, R2.4, R2.5, R2.6, R2.9-R2.12).
  *
- * Replays a local capture file, or the bundled sanitized dataset, as QueryEvent
+ * Replays a local capture file (REPLAY_FILE), or the bundled sanitized dataset when neither
+ * REPLAY_FILE nor PIHOLE_URL is set (R2.1), as QueryEvent
  * objects in time order. The wait before each next event is
  * min(gap, maxGapMs) / speed. Event `time` is the original timestamp; only loop
  * passes shift it (forward). `piholeStatus` is dropped. Same onEvent/start/stop
@@ -57,7 +58,10 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 export const DEFAULT_DEMO_DATASET_PATH = resolve(REPO_ROOT, "data", "demo-dataset.json");
 /** Fallback anchor for a dataset without `startTime`: offset 0 is 2025-10-31T00:00:00Z. */
 export const DATASET_ANCHOR_MS = Date.UTC(2025, 9, 31);
-/** Client value for dataset events. The dataset holds no client or device name (R2.13). */
+/**
+ * Client value for dataset events. The dataset holds no client or device name (R2.13). A client
+ * value, not a stream mode.
+ */
 export const DATASET_CLIENT = "demo";
 /**
  * The anchor for dataset offsets: the dataset's own `startTime` (epoch ms of the first kept

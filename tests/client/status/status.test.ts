@@ -7,16 +7,16 @@ import * as fc from "fast-check";
 import {
   WINDOW_MS,
   createStatus,
-  defconFor,
+  threatLevelFor,
   recordScore,
   recordEvent,
   snapshot,
   statusLines,
 } from "../../../src/client/status/status.js";
 
-describe("DEFCON", () => {
+describe("Threat Level", () => {
   it("is 5 with an empty window", () => {
-    expect(snapshot(createStatus(), 0).defcon).toBe(5);
+    expect(snapshot(createStatus(), 0).threatLevel).toBe(5);
   });
   it("never gets calmer as block rate rises (property)", () => {
     fc.assert(
@@ -25,26 +25,26 @@ describe("DEFCON", () => {
         fc.double({ min: 0, max: 1, noNaN: true }),
         (a, b) => {
           const [lo, hi] = a <= b ? [a, b] : [b, a];
-          return defconFor(hi) <= defconFor(lo);
+          return threatLevelFor(hi) <= threatLevelFor(lo);
         },
       ),
     );
   });
   it("uses the tuned floors: 5 below 0.10, 4 at 0.10, 3 at 0.20, 2 at 0.30, 1 at 0.50", () => {
-    expect(defconFor(0)).toBe(5);
-    expect(defconFor(0.099)).toBe(5);
-    expect(defconFor(0.1)).toBe(4);
-    expect(defconFor(0.199)).toBe(4);
-    expect(defconFor(0.2)).toBe(3);
-    expect(defconFor(0.299)).toBe(3);
-    expect(defconFor(0.3)).toBe(2);
-    expect(defconFor(0.499)).toBe(2);
-    expect(defconFor(0.5)).toBe(1);
-    expect(defconFor(1)).toBe(1);
+    expect(threatLevelFor(0)).toBe(5);
+    expect(threatLevelFor(0.099)).toBe(5);
+    expect(threatLevelFor(0.1)).toBe(4);
+    expect(threatLevelFor(0.199)).toBe(4);
+    expect(threatLevelFor(0.2)).toBe(3);
+    expect(threatLevelFor(0.299)).toBe(3);
+    expect(threatLevelFor(0.3)).toBe(2);
+    expect(threatLevelFor(0.499)).toBe(2);
+    expect(threatLevelFor(0.5)).toBe(1);
+    expect(threatLevelFor(1)).toBe(1);
   });
   it("always returns a level from 1 to 5, even for bad input", () => {
     for (const r of [NaN, -3, 7, Infinity]) {
-      const d = defconFor(r);
+      const d = threatLevelFor(r);
       expect(d).toBeGreaterThanOrEqual(1);
       expect(d).toBeLessThanOrEqual(5);
     }
@@ -91,7 +91,7 @@ describe("totals", () => {
       ),
     );
   });
-  it("keeps the game score apart from the Pi-hole totals and DEFCON", () => {
+  it("keeps the game score apart from the Pi-hole totals and Threat Level", () => {
     const s = createStatus();
     recordEvent(s, 0, "blocked");
     recordEvent(s, 1, "allowed");
@@ -101,12 +101,14 @@ describe("totals", () => {
     const after = snapshot(s, 2);
     expect(after.score).toBe(3);
     expect(after.totals).toEqual(before.totals);
-    expect(after.defcon).toBe(before.defcon);
+    expect(after.threatLevel).toBe(before.threatLevel);
     expect(after.blockRate).toBe(before.blockRate);
   });
   it("formats plain text lines", () => {
     const lines = statusLines(snapshot(createStatus(), 0), false);
-    expect(lines.join("\n")).toContain("DEFCON 5");
+    expect(lines.join("\n")).toContain("Threat Level 5");
     expect(lines.join("\n")).toContain("Auto-defense OFF");
+    expect(lines).toContain("Your hits 0");
+    expect(lines.join("\n")).not.toContain("Game score");
   });
 });

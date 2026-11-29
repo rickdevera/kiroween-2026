@@ -8,6 +8,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ZWACS</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <style>
       :root {
         --bg: #020805;
@@ -288,13 +289,96 @@
           display: none;
         }
       }
-      /* Source label: shown for demo and replay, hidden for live. Never inside the drawer. */
-      #mode-label {
+      /* Top center (R8.29): the title and its (i) button, then the source label and replay clock
+         directly below. Above the canvas, below the drawer (z-index 2, like the HUD). main.ts sets
+         --title-top so the column drops below the HUD and top-right buttons when they would
+         touch, and --title-max so it stays inside the screen; wider text wraps. */
+      #top-center {
         position: absolute;
-        left: 50%;
-        top: 12px;
-        transform: translateX(-50%);
+        left: 0;
+        right: 0;
+        top: var(--title-top, 12px);
+        width: fit-content;
+        max-width: var(--title-max, calc(100vw - 24px));
+        margin: 0 auto;
         z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        pointer-events: none;
+      }
+      /* Normal cursor over the title, (i) and popover; the crosshair stays on the canvas (R5.6). */
+      #title-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 8px;
+        font: bold 14px/1.4 monospace;
+        letter-spacing: 0.08em;
+        color: var(--text);
+        background: rgba(2, 8, 5, 0.8);
+        border: 1px solid var(--line);
+        pointer-events: auto;
+        cursor: default;
+      }
+      #title-text {
+        text-align: center;
+      }
+      #info-open {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        color: var(--text);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        font: bold italic 13px/1 monospace;
+        cursor: pointer;
+      }
+      body.hc #title-bar {
+        background: #000;
+      }
+      /* Instructions popover (R8.26, R8.29, R8.30): bottom center, a small panel, not a modal.
+         No transition and no animation at all, so it never blinks and adds nothing to the flash
+         budget. main.ts sets --popover-max so it stays clear of The Fallen panel and legend. */
+      #info-popover {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 22px;
+        width: fit-content;
+        max-width: var(--popover-max, calc(100vw - 24px));
+        box-sizing: border-box;
+        margin: 0 auto;
+        z-index: 2;
+        padding: 8px 12px;
+        font: bold 13px/1.5 monospace;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        text-align: center;
+        cursor: default;
+      }
+      #info-popover[hidden] {
+        display: none;
+      }
+      #info-popover p {
+        margin: 0;
+      }
+      #info-popover kbd {
+        font: inherit;
+        padding: 0 4px;
+        border: 1px solid var(--line);
+      }
+      body.hc #info-popover {
+        background: #000;
+      }
+      /* Source label: shown for replay, hidden for live. Never inside the drawer. Sits directly
+         below the title in the top-center column. */
+      #mode-label {
+        pointer-events: auto;
         padding: 4px 16px;
         font: bold 18px/1.4 monospace;
         letter-spacing: 0.15em;
@@ -308,11 +392,6 @@
       /* Replay clock (R2.7, R2.12): one plain line directly below the source label. Not a live
          region. Hidden for live and for the synthetic generator. */
       #replay-clock {
-        position: absolute;
-        left: 50%;
-        top: 54px;
-        transform: translateX(-50%);
-        z-index: 2;
         font: bold 13px/1.4 monospace;
         letter-spacing: 0.08em;
         color: var(--text);
@@ -438,10 +517,31 @@
   <body>
     <main>
       <button id="hud" type="button" aria-controls="drawer" aria-expanded="false">
-        DEFCON 5: CALM
+        Threat Level 5: CALM
       </button>
-      <div id="mode-label" role="status" hidden></div>
-      <div id="replay-clock" hidden></div>
+      <div id="top-center">
+        <div id="title-bar">
+          <span id="title-text">ZWACS · Threat Level Dashboard</span>
+          <button
+            id="info-open"
+            type="button"
+            aria-label="How to play"
+            aria-expanded="false"
+            aria-controls="info-popover"
+          >
+            i
+          </button>
+        </div>
+        <div id="mode-label" role="status" hidden></div>
+        <div id="replay-clock" hidden></div>
+      </div>
+      <div id="info-popover" role="group" aria-label="How to play" tabindex="-1" hidden>
+        <p>
+          Zombies are DNS queries your Pi-hole blocked. Click one to fire at it. Arrows move the
+          crosshair, Space or Enter fires. <kbd>i</kbd> insights, <kbd>s</kbd> settings,
+          <kbd>h</kbd> Halloween.
+        </p>
+      </div>
       <div id="alert-status" role="status" aria-live="polite"></div>
       <canvas
         id="board"

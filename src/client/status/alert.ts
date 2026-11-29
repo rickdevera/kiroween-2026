@@ -10,9 +10,9 @@ import {
 } from "../tuning.js";
 import { reserveRate } from "./flashBudget.js";
 import type { FlashBudget } from "./flashBudget.js";
-import type { Defcon } from "./status.js";
+import type { ThreatLevel } from "./status.js";
 /**
- * Alert level HUD (R6.5-R6.7, R8.15).
+ * Threat Level HUD (R6.5-R6.7, R8.15).
  *
  * The label and the static border cue follow the computed level at once. Only the pulse waits:
  * it starts after the level has been 2 or 1 for `ALERT_HOLD_MS`, and stops after the level has
@@ -22,24 +22,24 @@ import type { Defcon } from "./status.js";
  * `now` is the wall clock (for example performance.now()), never replay time (R6.6).
  * No sound anywhere in this module (R8.15).
  */
-export const DEFCON_NAMES: Readonly<Record<Defcon, string>> = {
+export const THREAT_LEVEL_NAMES: Readonly<Record<ThreatLevel, string>> = {
   5: "CALM",
   4: "GUARDED",
   3: "ALERT",
   2: "ELEVATED",
   1: "CRITICAL",
 };
-/** "DEFCON n: LABEL" (R6.5). */
-export function defconLabel(level: Defcon): string {
-  return "DEFCON " + level + ": " + DEFCON_NAMES[level];
+/** "Threat Level n: LABEL" (R6.5). */
+export function threatLevelLabel(level: ThreatLevel): string {
+  return "Threat Level " + level + ": " + THREAT_LEVEL_NAMES[level];
 }
 /** Levels 2 and 1 pulse and carry the border cue. */
-export function isAlarm(level: Defcon): level is 1 | 2 {
+export function isAlarm(level: ThreatLevel): level is 1 | 2 {
   return level <= 2;
 }
 /** Non-color cue for the HUD: a border style per alarm level, none otherwise (R6.5, R8.3). */
 export type AlertCue = "none" | "elevated" | "critical";
-export function alertCue(level: Defcon): AlertCue {
+export function alertCue(level: ThreatLevel): AlertCue {
   if (level === 1) return "critical";
   if (level === 2) return "elevated";
   return "none";
@@ -50,7 +50,7 @@ export function pulseRateFor(level: 1 | 2): number {
 }
 export interface AlertDisplay {
   /** Last computed level seen, or undefined before the first update. */
-  level: Defcon | undefined;
+  level: ThreatLevel | undefined;
   levelSince: number;
   /** Whether the last level seen was 2 or 1, and since when. */
   alarm: boolean;
@@ -63,7 +63,7 @@ export function createAlertDisplay(): AlertDisplay {
 }
 export interface AlertView {
   /** The computed level, passed through unchanged. */
-  level: Defcon;
+  level: ThreatLevel;
   label: string;
   cue: AlertCue;
   /** Pulses per second to show. 0 means no pulse. */
@@ -72,7 +72,7 @@ export interface AlertView {
   announce: string | undefined;
 }
 /** Advance the hold with the computed level at wall time now. Returns the level the pulse runs at. */
-export function stepHold(d: AlertDisplay, level: Defcon, now: number): 1 | 2 | undefined {
+export function stepHold(d: AlertDisplay, level: ThreatLevel, now: number): 1 | 2 | undefined {
   const changed = d.level !== level;
   if (changed) {
     d.level = level;
@@ -102,7 +102,7 @@ export function stepHold(d: AlertDisplay, level: Defcon, now: number): 1 | 2 | u
 export const HUD_PULSE_ID = "hud-pulse";
 export function updateAlert(
   d: AlertDisplay,
-  level: Defcon,
+  level: ThreatLevel,
   now: number,
   reducedMotion: boolean,
   budget?: FlashBudget,
@@ -113,12 +113,9 @@ export function updateAlert(
   const pulseRate = budget ? reserveRate(budget, HUD_PULSE_ID, wanted, now) : wanted;
   return {
     level,
-    label: defconLabel(level),
+    label: threatLevelLabel(level),
     cue: alertCue(level),
     pulseRate: Math.min(PULSE_RATE_MAX, pulseRate),
-    announce:
-      previous !== undefined && previous !== level
-        ? "Alert level " + defconLabel(level)
-        : undefined,
+    announce: previous !== undefined && previous !== level ? threatLevelLabel(level) : undefined,
   };
 }

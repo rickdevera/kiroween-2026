@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 import { createAudio } from "./audio/audio.js";
-import { clampVolume, resolveReducedMotion } from "./settings/prefs.js";
+import { clampVolume, resolveAutoDefense, resolveReducedMotion } from "./settings/prefs.js";
 import { createBoard } from "./board/board.js";
 import { modeLabel, parseStreamMessage, streamUrl } from "./board/stream.js";
 import type { BoardEvent } from "./board/types.js";
@@ -13,8 +13,18 @@ import { createInsights, recordInsight } from "./insights/insights.js";
 import { createInsightPanel } from "./insights/panel.js";
 import { coverFit } from "./board/fit.js";
 import { drawerMotion, isDrawerToggleKey } from "./insights/drawer.js";
-import { dialogKeyRoute, isSettingsKey, nextPanels, trapTab } from "./settings/dialog.js";
+import {
+  dialogKeyRoute,
+  isSettingsKey,
+  nextPanels,
+  popoverKeyRoute,
+  trapTab,
+} from "./settings/dialog.js";
 import type { PanelAction, Panels } from "./settings/dialog.js";
+import { attractInput, attractTick, createAttract } from "./settings/attract.js";
+import type { AttractCommand } from "./settings/attract.js";
+import { outsidePointerAction, popoverMaxWidth, titleMaxWidth, titleTop } from "./settings/info.js";
+import type { Box, PointerPlace } from "./settings/info.js";
 import { browserStorage, loadSettings, saveSetting } from "./settings/storage.js";
 import type { SettingName, StoredSettings } from "./settings/storage.js";
 import { hudLabel, hudText } from "./status/hud.js";
@@ -105,8 +115,11 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
   const dialog = settings instanceof HTMLDialogElement ? settings : undefined;
   const gear = document.getElementById("settings-open");
   const settingsClose = document.getElementById("settings-close");
-  // At most one of the settings dialog and the insight drawer is open (R8.21).
-  let panels: Panels = { dialog: false, drawer: false };
+  const infoBtn = document.getElementById("info-open");
+  const popover = document.getElementById("info-popover");
+  // At most one of the settings dialog, the insight drawer and the instructions popover is open
+  // (R8.21).
+  let panels: Panels = { dialog: false, drawer: false, info: false };
   let returnFocus: HTMLElement | undefined;
   const dialogControls = (): HTMLElement[] =>
     dialog
@@ -142,14 +155,102 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
       gear?.focus();
     }
   };
+  // The instructions popover (R8.26): a small panel, not a modal, so no focus trap. Showing or
+  // hiding it never moves focus; the callers that must (Esc, the (i) button) do so themselves.
+  // No transition, so reduced motion needs nothing extra (R8.30).
+  const showInfo = (open: boolean): void => {
+    if (popover) popover.hidden = !open;
+    infoBtn?.setAttribute("aria-expanded", String(open));
+  };
   const applyPanels = (action: PanelAction): void => {
     const next = nextPanels(panels, action);
     const prev = panels;
     panels = next;
+    if (prev.info && !next.info) showInfo(false);
     if (prev.dialog && !next.dialog) showDialog(false);
     if (prev.drawer !== next.drawer) showDrawer(next.drawer);
     if (!prev.dialog && next.dialog) showDialog(true);
+    if (!prev.info && next.info) showInfo(true);
   };
+  const placeOf = (target: EventTarget | null): PointerPlace => {
+    if (!(target instanceof Node)) return "elsewhere";
+    if (popover?.contains(target)) return "popover";
+    if (infoBtn?.contains(target)) return "info-button";
+    return "elsewhere";
+  };
+  // The (i) button (R8.26, R8.27): pointer, Enter or Space toggle the popover, and focus stays on
+  // (or returns to) the button. A real click or key press here is a first action for audio (R8.8).
+  infoBtn?.addEventListener("keydown", () => audio.start());
+  infoBtn?.addEventListener("click", () => {
+    audio.start();
+    applyPanels("toggle-info");
+    infoBtn.focus();
+  });
+  // Outside click (R8.27): closes the popover without moving focus. The event is not stopped,
+  // so a click on the map still fires (R5.1).
+  document.addEventListener("pointerdown", (e) => {
+    const action = outsidePointerAction(panels.info, placeOf(e.target));
+    if (action) applyPanels(action);
+  });
+  // Attract mode (R8.31-R8.33), on the wall clock. It opens and closes the popover only through
+  // the `info` panel actions, so it never moves focus and never touches audio. Only a click, tap
+  // or key press is input; pointer movement is not listened to at all.
+  let attract = createAttract(performance.now());
+  const runAttract = (command: AttractCommand): void => {
+    if (command) applyPanels(command);
+  };
+  const onAttractInput = (e: Event): void => {
+    const step = attractInput(
+      attract,
+      e.type,
+      performance.now(),
+      placeOf(e.target) !== "elsewhere",
+      panels.info,
+    );
+    attract = step.state;
+    runAttract(step.command);
+  };
+  document.addEventListener("pointerdown", onAttractInput, true);
+  document.addEventListener("keydown", onAttractInput, true);
+  const tickAttract = (): void => {
+    const step = attractTick(
+      attract,
+      performance.now(),
+      panels.drawer || panels.dialog,
+      panels.info,
+    );
+    attract = step.state;
+    runAttract(step.command);
+  };
+  // Layout (R8.29): the top-center column drops below the HUD and top-right buttons when it
+  // would touch them, and the popover stays clear of The Fallen panel and legend.
+  const topCenter = document.getElementById("top-center");
+  const topbar = document.getElementById("topbar");
+  const cornerLeft = document.getElementById("corner-left");
+  const boxOf = (el: HTMLElement | null): Box | null => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0
+      ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      : null;
+  };
+  const layoutCenter = (): void => {
+    const vw = document.documentElement.clientWidth;
+    if (topCenter) {
+      topCenter.style.setProperty("--title-max", titleMaxWidth(vw) + "px");
+      const width = topCenter.getBoundingClientRect().width;
+      topCenter.style.setProperty(
+        "--title-top",
+        titleTop(vw, width, boxOf(hud), boxOf(topbar)) + "px",
+      );
+    }
+    popover?.style.setProperty("--popover-max", popoverMaxWidth(vw, boxOf(cornerLeft)) + "px");
+  };
+  layoutCenter();
+  window.addEventListener("resize", layoutCenter);
+  setInterval(layoutCenter, 250);
+  tickAttract();
+  setInterval(tickAttract, 250);
   hud?.addEventListener("click", () => applyPanels("open-drawer"));
   closeBtn?.addEventListener("click", () => applyPanels("close-drawer"));
   // A click or key press on the gear is a first action for audio (R8.24).
@@ -190,6 +291,21 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
         e.preventDefault();
       }
       // "control": the focused dialog control handles it. Nothing on the board acts (R8.20).
+      return;
+    }
+    if (panels.info) {
+      // Popover open (R8.21, R8.27, R8.28). Arrows, Space and Enter stay with the focused
+      // element: board keys listen on the canvas only, so on the popover or the (i) button they
+      // neither move the crosshair nor fire.
+      const route = popoverKeyRoute(e.key, mods);
+      if (route === "stay") return;
+      e.preventDefault();
+      if (route === "close") {
+        applyPanels("close-info");
+        infoBtn?.focus();
+      } else if (route === "drawer") applyPanels("open-drawer");
+      else if (route === "dialog") applyPanels("open-dialog");
+      else applyHalloween(!halloween, true);
       return;
     }
     if (e.key === "Escape") {
@@ -270,14 +386,20 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
       liveBoard = board;
       board.setHalloween(halloween);
       if (hud) {
-        // Alert level (R6.5-R6.7): the label and border cue follow the computed level; the pulse
+        // Threat Level (R6.5-R6.7): the label and border cue follow the computed level; the pulse
         // waits for the display-only hold on the wall clock. One polite announcement per level
         // change. No sound (R8.15).
         const alert = createAlertDisplay();
         const alertStatus = document.getElementById("alert-status");
         const paint = (): void => {
           const snap = board.getStatus();
-          const view = updateAlert(alert, snap.defcon, performance.now(), reducedNow(), flashes);
+          const view = updateAlert(
+            alert,
+            snap.threatLevel,
+            performance.now(),
+            reducedNow(),
+            flashes,
+          );
           hud.textContent = hudText(snap);
           hud.setAttribute("aria-label", hudLabel(snap));
           hud.classList.toggle("cue-elevated", view.cue === "elevated");
@@ -295,8 +417,8 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
       };
       const toggle = document.getElementById("auto-defense");
       if (toggle instanceof HTMLInputElement) {
-        toggle.checked = stored.autoDefense ?? true;
-        if (!toggle.checked) board.setAutoDefense(false);
+        toggle.checked = resolveAutoDefense(stored.autoDefense);
+        board.setAutoDefense(toggle.checked);
         toggle.addEventListener("change", () => {
           board.setAutoDefense(toggle.checked);
           remember("autoDefense", toggle.checked);
@@ -338,8 +460,8 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
         });
         applyMotion();
       }
-      // Backend event stream. The label shows the source of the latest event: DEMO MODE or
-      // REPLAY, with the speed when above 1 (R2.7). Live shows none.
+      // Backend event stream. The label shows REPLAY when the latest event is a replay, with the
+      // speed when above 1 (R2.2, R2.7). Live shows none.
       const label = document.getElementById("mode-label");
       // Replay clock line below the label: the capture's real local date and time of the latest
       // event, at most one change per second; hidden without a replay speed (R2.7, R2.12).

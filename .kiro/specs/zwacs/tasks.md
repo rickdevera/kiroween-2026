@@ -81,7 +81,7 @@ DRAFT. Order follows the core build first, sound before ship, hardware last. Abo
 ## Phase 5g: Replay speed
 - [x] `ReplaySource` options speed, maxGapMs, startMs, loop; env vars `REPLAY_SPEED`, `REPLAY_MAX_GAP_MS`, `REPLAY_START_MS`; invalid speed logs one line and uses 1 (R2.4, R2.9-R2.12)
 - [x] With no Pi-hole set, replay the bundled sanitized dataset at the env speed; the synthetic generator is the fallback only (R2.1)
-- [ ] Remove `DEMO_MODE` and the DEMO label: source rule `REPLAY_FILE`, else `PIHOLE_URL` live, else the bundled dataset; REPLAY is the only replay label, synthetic fallback included; mode values "live" and "replay" only; server log tag `[replay]`; `PIHOLE_URL` commented out in `.env.example` (R2.1, R2.2, R2.5, R2.7)
+- [x] Remove `DEMO_MODE` and the DEMO label: source rule `REPLAY_FILE`, else `PIHOLE_URL` live, else the bundled dataset; REPLAY is the only replay label, synthetic fallback included; mode values "live" and "replay" only; server log tag `[replay]`; `PIHOLE_URL` commented out in `.env.example` (R2.1, R2.2, R2.5, R2.7)
 - [x] Replay loops, for the bundled dataset and for a capture file (R2.12)
 - [x] Add `REPLAY_SPEED`, `REPLAY_MAX_GAP_MS` and `REPLAY_START_MS` to the environment variable table in `.kiro/steering/tech.md`
 - [x] Event payload carries `speed` only for replay sources; the client shows it beside the REPLAY label when above 1, and picks the status clock from whether `speed` is present (R2.7, R2.8)
@@ -114,9 +114,9 @@ DRAFT. Order follows the core build first, sound before ship, hardware last. Abo
 - [x] Pumpkin buckets under the existing cap, distinct from zombies without relying on color alone (R4.3)
 
 ## Phase 5k: Title, instructions and attract mode
-- [ ] Title `ZWACS · Threat Level Dashboard` and (i) button at the top center, source label and replay clock moved below it; instructions popover at the bottom center with the R8.26 text; Tab reach, Enter and Space open, Esc and a second activation close and return focus, outside click closes without moving focus and a map click still fires; normal cursor over title and popover; one of drawer, dialog and popover open at a time; no animation and no blinking; clear of HUD, top-right buttons, The Fallen panel and drawer (R5.6, R8.21, R8.26-R8.30)
-- [ ] Attract mode: on page load show the popover 10 s, hide 20 s, repeat; a click, tap or key ends it; 60 s with no input starts it again; never moves focus, never starts audio, waits while the drawer or dialog is open; wall clock; all source modes (R8.31-R8.33)
-- [ ] Tests: the overlay rule with three panels; popover key routing never fires or moves the crosshair; an outside click on the map closes the popover and fires; the popover text names no domain; the attract cycle timing, end on input, restart after idle, no open while drawer or dialog is open, pointer movement is not input (R5.6, R8.20, R8.21, R8.26-R8.33)
+- [x] Title `ZWACS · Threat Level Dashboard` and (i) button at the top center, source label and replay clock moved below it; instructions popover at the bottom center with the R8.26 text; Tab reach, Enter and Space open, Esc and a second activation close and return focus, outside click closes without moving focus and a map click still fires; normal cursor over title and popover; one of drawer, dialog and popover open at a time; no animation and no blinking; clear of HUD, top-right buttons, The Fallen panel and drawer (R5.6, R8.21, R8.26-R8.30)
+- [x] Attract mode: on page load show the popover 10 s, hide 20 s, repeat; a click, tap or key ends it; 60 s with no input starts it again; never moves focus, never starts audio, waits while the drawer or dialog is open; wall clock; all source modes (R8.31-R8.33)
+- [x] Tests: the overlay rule with three panels; popover key routing never fires or moves the crosshair; an outside click on the map closes the popover and fires; the popover text names no domain; the attract cycle timing, end on input, restart after idle, no open while drawer or dialog is open, pointer movement is not input (R5.6, R8.20, R8.21, R8.26-R8.33)
 
 ## Phase 6: Ship
 - [ ] Deploy public demo (bundled dataset replay, no Pi-hole) (R2.3, R10.2)

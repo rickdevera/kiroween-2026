@@ -39,8 +39,8 @@ describe("manifest", () => {
   });
 });
 
-describe("faceAt (face cycling)", () => {
-  it("visits every face before repeating, in manifest order", () => {
+describe("faceAt: launch order (R4.5, R4.6, R4.7)", () => {
+  it("gives the nth launch face n mod the count, every face once in manifest order before any repeats (R4.5, R4.6)", () => {
     fc.assert(
       fc.property(
         fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 1, maxLength: 30 }),
@@ -56,14 +56,14 @@ describe("faceAt (face cycling)", () => {
     );
     for (let i = 0; i < manifest.length; i++) expect(faceAt(i, manifest)).toBe(manifest[i]);
   });
-  it("always returns an entry of the manifest", () => {
+  it("always returns an entry of the manifest, whatever the launch index (R4.7)", () => {
     fc.assert(
       fc.property(fc.integer({ min: -5, max: 100000 }), (i) => {
         expect(manifest).toContain(faceAt(i, manifest));
       }),
     );
   });
-  it("returns undefined for an empty manifest", () => {
+  it("returns undefined for an empty manifest, so drawing falls back (R4.7, R4.8)", () => {
     expect(faceAt(0, [])).toBeUndefined();
   });
 });

@@ -13,13 +13,13 @@ const good = {
   client: "c",
   status: "blocked",
   origin: { country: "US", lat: 10, lon: 20, company: "Google", confidence: "known" },
-  mode: "demo",
+  mode: "replay",
 };
 
 describe("parseStreamMessage", () => {
   it("maps a payload to a board event and mode", () => {
     const m = parseStreamMessage(JSON.stringify(good));
-    expect(m?.mode).toBe("demo");
+    expect(m?.mode).toBe("replay");
     expect(m?.event).toEqual({
       id: "a",
       status: "blocked",
@@ -35,6 +35,7 @@ describe("parseStreamMessage", () => {
     expect(parseStreamMessage("[]")).toBeUndefined();
     expect(parseStreamMessage(JSON.stringify({ ...good, mode: undefined }))).toBeUndefined();
     expect(parseStreamMessage(JSON.stringify({ ...good, mode: "x" }))).toBeUndefined();
+    expect(parseStreamMessage(JSON.stringify({ ...good, mode: "live" }))?.mode).toBe("live");
     expect(parseStreamMessage(JSON.stringify({ ...good, status: "other" }))).toBeUndefined();
     expect(
       parseStreamMessage(JSON.stringify({ ...good, origin: { lat: 91, lon: 0 } })),
@@ -65,21 +66,38 @@ describe("parseStreamMessage", () => {
   it("never throws on arbitrary text (property)", () => {
     fc.assert(fc.property(fc.string(), (s) => void parseStreamMessage(s)));
   });
+  it('rejects the removed "demo" mode like any unknown mode (R2.2)', () => {
+    expect(parseStreamMessage(JSON.stringify({ ...good, mode: "demo" }))).toBeUndefined();
+    expect(
+      parseStreamMessage(JSON.stringify({ ...good, mode: "demo", speed: 20 })),
+    ).toBeUndefined();
+  });
 });
 
 describe("modeLabel", () => {
-  it("labels demo and replay, not live", () => {
-    expect(modeLabel("demo")).toBe("DEMO MODE");
+  it("labels replay, not live (R2.2)", () => {
     expect(modeLabel("replay")).toBe("REPLAY");
     expect(modeLabel("live")).toBeNull();
   });
   it("shows the speed beside the label when above 1 (R2.7)", () => {
-    expect(modeLabel("demo", 20)).toBe("DEMO MODE 20x");
     expect(modeLabel("replay", 20)).toBe("REPLAY 20x");
     expect(modeLabel("replay", 2.5)).toBe("REPLAY 2.5x");
-    expect(modeLabel("demo", 1)).toBe("DEMO MODE");
+    expect(modeLabel("replay", 1)).toBe("REPLAY");
     expect(modeLabel("replay", 0.5)).toBe("REPLAY");
     expect(modeLabel("live", 20)).toBeNull();
+  });
+  it("yields only REPLAY labels or none, never a DEMO label (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom("live", "replay", "demo"),
+        fc.option(fc.double({ noNaN: true }), { nil: undefined }),
+        (mode, speed) => {
+          const label = modeLabel(mode as "live" | "replay", speed);
+          expect(label === null || label.startsWith("REPLAY")).toBe(true);
+          expect(label ?? "").not.toContain("DEMO");
+        },
+      ),
+    );
   });
 });
 

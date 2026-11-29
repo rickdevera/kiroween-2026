@@ -164,7 +164,7 @@ describe("GET /events", () => {
 
   it("forwards an emitted event as a data: <JSON> SSE line", async () => {
     const port = nextPort();
-    const source = makeSource("demo");
+    const source = makeSource("replay");
     const s = startServer(source, port);
     await waitListening(s);
 
@@ -215,7 +215,7 @@ describe("GET /events", () => {
 
       expect(parsed["id"]).toBe("test-1");
       expect(parsed["domain"]).toBe("doubleclick.net");
-      expect(parsed["mode"]).toBe("demo");
+      expect(parsed["mode"]).toBe("replay");
       expect(parsed["origin"]).toBeDefined();
     } finally {
       await closeServer(s);
@@ -236,13 +236,13 @@ const sample: QueryEvent = {
 };
 
 describe("mode flag per source", () => {
-  it("DemoSource wrapped with withMode('demo') reports demo and forwards events", () => {
-    const demo = new DemoSource({ seed: 1 });
-    const src = withMode("demo", demo);
+  it("DemoSource (synthetic fallback) wrapped with withMode('replay') reports replay", () => {
+    const synthetic = new DemoSource({ seed: 1 });
+    const src = withMode("replay", synthetic);
     const seen: QueryEvent[] = [];
     src.onEvent((e) => seen.push(e));
-    demo.emitOne();
-    expect(src.mode).toBe("demo");
+    synthetic.emitOne();
+    expect(src.mode).toBe("replay");
     expect(seen).toHaveLength(1);
   });
 
@@ -266,7 +266,7 @@ describe("mode flag per source", () => {
     expect(seen).toEqual([sample]);
   });
 
-  it.each(["live", "demo", "replay"] as const)(
+  it.each(["live", "replay"] as const)(
     "payload carries mode %s and no demoMode field",
     async (mode) => {
       const port = nextPort();
@@ -306,7 +306,7 @@ describe("mode flag per source", () => {
   it("withMode keeps the given mode for any event sequence (property)", () => {
     fc.assert(
       fc.property(
-        fc.constantFrom<StreamMode>("live", "demo", "replay"),
+        fc.constantFrom<StreamMode>("live", "replay"),
         fc.array(fc.string(), { maxLength: 10 }),
         (mode, ids) => {
           const inner = createEmitterSource(mode);

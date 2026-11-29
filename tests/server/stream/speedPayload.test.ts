@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 /**
- * The payload carries `speed` only for replay sources (bundled dataset demo and capture file),
- * and keeps `mode`. Live and the synthetic generator carry no speed (R2.7).
+ * The payload carries `speed` only for file replays (bundled dataset and capture file), and keeps
+ * `mode`. Live and the synthetic generator carry no speed (R2.7). Every replay is "replay".
  */
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -23,7 +23,7 @@ const sample: QueryEvent = {
   id: "s-1",
   time: 1_700_000_000_000,
   domain: "allowed-4.invalid",
-  client: "demo",
+  client: "c",
   status: "allowed",
 };
 
@@ -59,19 +59,16 @@ async function firstPayload(
 }
 
 describe("speed on the payload (R2.7)", () => {
-  it.each(["demo", "replay"] as const)(
-    "replay source tagged %s carries mode and speed",
-    async (mode) => {
-      const replay = new ReplaySource([sample], { speed: 20, scheduler: () => () => undefined });
-      const src = withMode(mode, replay, replay.speed);
-      expect(src.speed).toBe(20);
-      const p = await firstPayload(src, () => replay.start());
-      expect(p["mode"]).toBe(mode);
-      expect(p["speed"]).toBe(20);
-      expect(p["time"]).toBe(sample.time);
-      expect(p["status"]).toBe("allowed");
-    },
-  );
+  it("a file replay carries mode replay and speed", async () => {
+    const replay = new ReplaySource([sample], { speed: 20, scheduler: () => () => undefined });
+    const src = withMode("replay", replay, replay.speed);
+    expect(src.speed).toBe(20);
+    const p = await firstPayload(src, () => replay.start());
+    expect(p["mode"]).toBe("replay");
+    expect(p["speed"]).toBe(20);
+    expect(p["time"]).toBe(sample.time);
+    expect(p["status"]).toBe("allowed");
+  });
 
   it("a replay carries passShiftMs only after its first loop pass (R2.12)", async () => {
     const two: QueryEvent[] = [sample, { ...sample, id: "s-2", time: sample.time + 1000 }];
@@ -93,8 +90,8 @@ describe("speed on the payload (R2.7)", () => {
     expect((p["time"] as number) - (p["passShiftMs"] as number)).toBe(sample.time);
   });
   it("the synthetic generator and live carry no passShiftMs", async () => {
-    const demo = new DemoSource({ seed: 4 });
-    const p = await firstPayload(withMode("demo", demo), () => demo.emitOne());
+    const synthetic = new DemoSource({ seed: 4 });
+    const p = await firstPayload(withMode("replay", synthetic), () => synthetic.emitOne());
     expect("passShiftMs" in p).toBe(false);
     const live = createEmitterSource("live");
     const l = await firstPayload(live, () => live.emit(sample));
@@ -106,12 +103,12 @@ describe("speed on the payload (R2.7)", () => {
     expect(p["speed"]).toBe(1);
   });
 
-  it("the synthetic generator is demo with no speed", async () => {
-    const demo = new DemoSource({ seed: 3 });
-    const src = withMode("demo", demo);
+  it("the synthetic generator is replay with no speed", async () => {
+    const synthetic = new DemoSource({ seed: 3 });
+    const src = withMode("replay", synthetic);
     expect("speed" in src).toBe(false);
-    const p = await firstPayload(src, () => demo.emitOne());
-    expect(p["mode"]).toBe("demo");
+    const p = await firstPayload(src, () => synthetic.emitOne());
+    expect(p["mode"]).toBe("replay");
     expect("speed" in p).toBe(false);
   });
 

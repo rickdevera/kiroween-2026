@@ -127,7 +127,7 @@ describe("Halloween mode and The Fallen panel change no statistic (R5.5, R6.2, R
     blockedDurationMs: 3500,
     allowedDurationMs: 2500,
   };
-  it("property: same events and shots give the same Pi-hole totals, game score and DEFCON, on or off", () => {
+  it("property: same events and shots give the same Pi-hole totals, game score and Threat Level, on or off", () => {
     fc.assert(
       fc.property(
         fc.array(

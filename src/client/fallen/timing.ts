@@ -26,7 +26,7 @@ import {
  * waiting, the face is held `FALLEN_HOLD_MS` and then fades out over `CROSSFADE_MS`.
  *
  * Only a face index enters here, never a domain (R12.1). Confirmed hits counts destructions and
- * is read by nothing else: no Pi-hole total, game score or DEFCON (R12.7, R12.8).
+ * is read by nothing else: no Pi-hole total, game score or Threat Level (R12.7, R12.8).
  */
 /** Delay after the destruction before the face may show: the explosion length (R12.2). */
 export const FALLEN_DELAY_MS = EXPLOSION_DURATION_MS;

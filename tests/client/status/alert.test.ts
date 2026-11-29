@@ -7,7 +7,7 @@ import fc from "fast-check";
 import {
   alertCue,
   createAlertDisplay,
-  defconLabel,
+  threatLevelLabel,
   updateAlert,
 } from "../../../src/client/status/alert.js";
 import {
@@ -18,11 +18,11 @@ import {
 import { hudLabel, hudText } from "../../../src/client/status/hud.js";
 import {
   createStatus,
-  defconFor,
+  threatLevelFor,
   recordEvent,
   snapshot,
 } from "../../../src/client/status/status.js";
-import type { Defcon } from "../../../src/client/status/status.js";
+import type { ThreatLevel } from "../../../src/client/status/status.js";
 import {
   ALERT_HOLD_MS,
   FLASH_BUDGET_PER_S,
@@ -30,29 +30,29 @@ import {
   PULSE_RATE_LEVEL_2,
   PULSE_RATE_MAX,
 } from "../../../src/client/tuning.js";
-const level = fc.constantFrom<Defcon>(1, 2, 3, 4, 5);
+const level = fc.constantFrom<ThreatLevel>(1, 2, 3, 4, 5);
 describe("alert label and cue (R6.5)", () => {
   it("names every level", () => {
-    expect([5, 4, 3, 2, 1].map((l) => defconLabel(l as Defcon))).toEqual([
-      "DEFCON 5: CALM",
-      "DEFCON 4: GUARDED",
-      "DEFCON 3: ALERT",
-      "DEFCON 2: ELEVATED",
-      "DEFCON 1: CRITICAL",
+    expect([5, 4, 3, 2, 1].map((l) => threatLevelLabel(l as ThreatLevel))).toEqual([
+      "Threat Level 5: CALM",
+      "Threat Level 4: GUARDED",
+      "Threat Level 3: ALERT",
+      "Threat Level 2: ELEVATED",
+      "Threat Level 1: CRITICAL",
     ]);
   });
   it("the HUD text and accessible name carry the label", () => {
     const s = createStatus();
     recordEvent(s, 1, "blocked");
     const snap = snapshot(s, 2);
-    expect(snap.defcon).toBe(1);
-    expect(hudText(snap)).toContain("DEFCON 1: CRITICAL");
-    expect(hudLabel(snap)).toContain("DEFCON 1: CRITICAL");
+    expect(snap.threatLevel).toBe(1);
+    expect(hudText(snap)).toContain("Threat Level 1: CRITICAL");
+    expect(hudLabel(snap)).toContain("Threat Level 1: CRITICAL");
   });
   it("levels 2 and 1 have a border cue, other levels none", () => {
     expect(alertCue(1)).toBe("critical");
     expect(alertCue(2)).toBe("elevated");
-    for (const l of [3, 4, 5] as Defcon[]) expect(alertCue(l)).toBe("none");
+    for (const l of [3, 4, 5] as ThreatLevel[]) expect(alertCue(l)).toBe("none");
   });
 });
 describe("alert pulse and hold (R6.6, R6.7)", () => {
@@ -79,7 +79,7 @@ describe("alert pulse and hold (R6.6, R6.7)", () => {
     const d = createAlertDisplay();
     updateAlert(d, 5, 0, false);
     const v = updateAlert(d, 1, 10, false);
-    expect(v.label).toBe("DEFCON 1: CRITICAL");
+    expect(v.label).toBe("Threat Level 1: CRITICAL");
     expect(v.cue).toBe("critical");
     expect(v.pulseRate).toBe(0);
   });
@@ -88,7 +88,7 @@ describe("alert pulse and hold (R6.6, R6.7)", () => {
     updateAlert(d, 2, 0, false);
     expect(updateAlert(d, 2, 2000, false).pulseRate).toBe(1);
     const v = updateAlert(d, 3, 2500, false);
-    expect(v.label).toBe("DEFCON 3: ALERT");
+    expect(v.label).toBe("Threat Level 3: ALERT");
     expect(v.cue).toBe("none");
     expect(v.pulseRate).toBe(1);
     expect(updateAlert(d, 4, 4499, false).pulseRate).toBe(1);
@@ -124,10 +124,10 @@ describe("alert pulse and hold (R6.6, R6.7)", () => {
   it("announces a level change once, not on later updates or pulses, and not at start", () => {
     const d = createAlertDisplay();
     expect(updateAlert(d, 5, 0, false).announce).toBeUndefined();
-    expect(updateAlert(d, 2, 100, false).announce).toBe("Alert level DEFCON 2: ELEVATED");
+    expect(updateAlert(d, 2, 100, false).announce).toBe("Threat Level 2: ELEVATED");
     for (let t = 200; t < 6000; t += 250)
       expect(updateAlert(d, 2, t, false).announce).toBeUndefined();
-    expect(updateAlert(d, 3, 6000, false).announce).toBe("Alert level DEFCON 3: ALERT");
+    expect(updateAlert(d, 3, 6000, false).announce).toBe("Threat Level 3: ALERT");
   });
 });
 const steps = fc.array(
@@ -172,11 +172,11 @@ describe("alert properties (R6.3, R6.6, R6.7, R12.4)", () => {
             const st = blocked ? "blocked" : "allowed";
             recordEvent(plain, t, st);
             recordEvent(shown, t, st);
-            const computed = snapshot(shown, t).defcon;
+            const computed = snapshot(shown, t).threatLevel;
             const v = updateAlert(d, computed, t, false);
             expect(v.level).toBe(computed);
-            expect(v.label).toBe(defconLabel(computed));
-            expect(snapshot(shown, t).defcon).toBe(snapshot(plain, t).defcon);
+            expect(v.label).toBe(threatLevelLabel(computed));
+            expect(snapshot(shown, t).threatLevel).toBe(snapshot(plain, t).threatLevel);
           }
         },
       ),
@@ -189,8 +189,8 @@ describe("alert properties (R6.3, R6.6, R6.7, R12.4)", () => {
         fc.double({ min: 0, max: 1, noNaN: true }),
         (a, b) => {
           const [lo, hi] = a <= b ? [a, b] : [b, a];
-          const vLo = updateAlert(createAlertDisplay(), defconFor(lo), 0, false);
-          const vHi = updateAlert(createAlertDisplay(), defconFor(hi), 0, false);
+          const vLo = updateAlert(createAlertDisplay(), threatLevelFor(lo), 0, false);
+          const vHi = updateAlert(createAlertDisplay(), threatLevelFor(hi), 0, false);
           expect(vHi.level).toBeLessThanOrEqual(vLo.level);
         },
       ),

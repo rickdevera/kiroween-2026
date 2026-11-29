@@ -347,7 +347,7 @@ describe("score and Pi-hole totals (property)", () => {
       }),
     );
   });
-  it("Pi-hole totals and DEFCON are unchanged by user fire (property)", () => {
+  it("Pi-hole totals and Threat Level are unchanged by user fire (property)", () => {
     fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 100 }), (actions) => {
         const a = run(actions, false, true, 5);
@@ -356,7 +356,7 @@ describe("score and Pi-hole totals (property)", () => {
         const sb = snapshot(b.status, b.clock);
         return (
           JSON.stringify(sa.totals) === JSON.stringify(sb.totals) &&
-          sa.defcon === sb.defcon &&
+          sa.threatLevel === sb.threatLevel &&
           sa.blockRate === sb.blockRate &&
           a.s.pushed === b.s.pushed
         );

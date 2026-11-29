@@ -2,14 +2,14 @@
  * Copyright (c) 2026 Richard Devera
  * SPDX-License-Identifier: MIT
  */
-import { defconLabel } from "./alert.js";
+import { threatLevelLabel } from "./alert.js";
 import type { StatusSnapshot } from "./status.js";
 
-/** Text for the corner HUD: "DEFCON n: LABEL" and Pi-hole totals only (R6.4, R6.5). */
+/** Text for the corner HUD: "Threat Level n: LABEL" and Pi-hole totals only (R6.4, R6.5). */
 export function hudText(snap: StatusSnapshot): string {
   const t = snap.totals;
   return (
-    defconLabel(snap.defcon) +
+    threatLevelLabel(snap.threatLevel) +
     " | Q " +
     t.queries +
     " | Blocked " +
@@ -23,7 +23,7 @@ export function hudText(snap: StatusSnapshot): string {
 export function hudLabel(snap: StatusSnapshot): string {
   const t = snap.totals;
   return (
-    defconLabel(snap.defcon) +
+    threatLevelLabel(snap.threatLevel) +
     ". " +
     t.queries +
     " queries, " +

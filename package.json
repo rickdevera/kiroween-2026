@@ -1,7 +1,7 @@
 {
   "name": "zwacs",
   "version": "0.1.0",
-  "description": "Pi-hole companion: blocked DNS queries as a WarGames-style big board.",
+  "description": "Pi-hole companion: blocked DNS queries as a command-center big board.",
   "license": "MIT",
   "private": false,
   "type": "module",

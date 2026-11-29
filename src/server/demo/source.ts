@@ -4,13 +4,15 @@
  */
 
 /**
- * Demo source (R2).
+ * Synthetic fallback source (R2.1).
  *
  * Generates synthetic QueryEvent objects with realistic domains, client IPs,
  * and a natural mix of blocked/allowed statuses. Replays them on a configurable
- * interval with the same event shape as the live Pi-hole source.
+ * interval with the same event shape as the live Pi-hole source. Used only when the
+ * bundled dataset is missing or unreadable; the server tags it "replay", so the board
+ * shows the REPLAY label (R2.2). It carries no speed (R2.7).
  *
- * Sets isDemoMode = true so the UI layer can display the DEMO MODE label (R2.2).
+ * isDemoMode = true marks the events as not live. The stream mode, not this flag, picks the label.
  * This module does NOT render any UI.
  */
 
@@ -129,7 +131,7 @@ export function generateEvent(rand: () => number, blockedRatio: number, now?: nu
 }
 
 export class DemoSource {
-  /** True — signals to the UI that it must display the DEMO MODE label (R2.2). */
+  /** True: the events are synthetic, not live. The server tags this source "replay" (R2.2). */
   readonly isDemoMode: boolean = true;
 
   private readonly intervalMs: number;

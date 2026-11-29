@@ -3,21 +3,26 @@
  * SPDX-License-Identifier: MIT
  */
 
-import { DEFCON_1_FLOOR, DEFCON_2_FLOOR, DEFCON_3_FLOOR, DEFCON_4_FLOOR } from "../tuning.js";
+import {
+  THREAT_LEVEL_1_FLOOR,
+  THREAT_LEVEL_2_FLOOR,
+  THREAT_LEVEL_3_FLOOR,
+  THREAT_LEVEL_4_FLOOR,
+} from "../tuning.js";
 /** Rolling window length in milliseconds. */
 export const WINDOW_MS = 60_000;
 
-export type Defcon = 1 | 2 | 3 | 4 | 5;
+export type ThreatLevel = 1 | 2 | 3 | 4 | 5;
 
 /**
  * Block-rate floors for each level, from the calmest (5) down to the most alarmed (1).
  * A level applies when blockRate >= its floor and below the next one.
  */
-const DEFCON_FLOORS: readonly { level: Defcon; floor: number }[] = [
-  { level: 1, floor: DEFCON_1_FLOOR },
-  { level: 2, floor: DEFCON_2_FLOOR },
-  { level: 3, floor: DEFCON_3_FLOOR },
-  { level: 4, floor: DEFCON_4_FLOOR },
+const THREAT_LEVEL_FLOORS: readonly { level: ThreatLevel; floor: number }[] = [
+  { level: 1, floor: THREAT_LEVEL_1_FLOOR },
+  { level: 2, floor: THREAT_LEVEL_2_FLOOR },
+  { level: 3, floor: THREAT_LEVEL_3_FLOOR },
+  { level: 4, floor: THREAT_LEVEL_4_FLOOR },
   { level: 5, floor: 0 },
 ];
 
@@ -26,7 +31,7 @@ export interface StatusState {
   window: { time: number; status: "blocked" | "allowed" }[];
   blocked: number;
   allowed: number;
-  /** Game score. Kept apart from the Pi-hole totals; never read by the DEFCON calculation. */
+  /** Game score. Kept apart from the Pi-hole totals; never read by the Threat Level calculation. */
   score: number;
 }
 
@@ -41,7 +46,7 @@ export interface StatusSnapshot {
   windowMs: number;
   /** Blocked share of events inside the window, in [0,1]. 0 when the window is empty. */
   blockRate: number;
-  defcon: Defcon;
+  threatLevel: ThreatLevel;
   /** Pi-hole totals only. */
   totals: Totals;
   /** Game score: zombies the user shot before auto-detonation. Not a Pi-hole statistic. */
@@ -52,10 +57,10 @@ export function createStatus(): StatusState {
   return { window: [], blocked: 0, allowed: 0, score: 0 };
 }
 
-/** DEFCON for a block rate. 5 is calm, 1 is most alarmed. A higher rate never gives a higher number. */
-export function defconFor(blockRate: number): Defcon {
+/** Threat Level for a block rate. 5 is calm, 1 is most alarmed. A higher rate never gives a higher number. */
+export function threatLevelFor(blockRate: number): ThreatLevel {
   const r = Number.isFinite(blockRate) ? Math.min(1, Math.max(0, blockRate)) : 0;
-  for (const { level, floor } of DEFCON_FLOORS) if (r >= floor) return level;
+  for (const { level, floor } of THREAT_LEVEL_FLOORS) if (r >= floor) return level;
   return 5;
 }
 
@@ -73,7 +78,7 @@ export function recordEvent(s: StatusState, time: number, status: "blocked" | "a
   prune(s, time);
 }
 
-/** Add to the game score. Does not touch totals, the window, or DEFCON. */
+/** Add to the game score. Does not touch totals, the window, or Threat Level. */
 export function recordScore(s: StatusState, n = 1): void {
   s.score += n;
 }
@@ -86,7 +91,7 @@ export function snapshot(s: StatusState, now: number): StatusSnapshot {
   return {
     windowMs: WINDOW_MS,
     blockRate,
-    defcon: defconFor(blockRate),
+    threatLevel: threatLevelFor(blockRate),
     totals: {
       queries: s.blocked + s.allowed,
       blocked: s.blocked,
@@ -100,13 +105,13 @@ export function snapshot(s: StatusState, now: number): StatusSnapshot {
 export function statusLines(snap: StatusSnapshot, autoDefense: boolean): string[] {
   const t = snap.totals;
   return [
-    "DEFCON " + snap.defcon + "  (block rate " + Math.round(snap.blockRate * 100) + "%)",
+    "Threat Level " + snap.threatLevel + "  (block rate " + Math.round(snap.blockRate * 100) + "%)",
     "Queries " + t.queries + "  Blocked " + t.blocked + "  Allowed " + t.allowed,
-    "Game score (zombies shot) " + snap.score,
+    "Your hits " + snap.score,
     "Auto-defense " + (autoDefense ? "ON" : "OFF"),
   ];
 }
-/** Lines the canvas still draws. DEFCON and totals live in the corner HUD (R6.4). */
+/** Lines the canvas still draws. Threat Level and totals live in the corner HUD (R6.4). */
 export function boardLines(snap: StatusSnapshot, autoDefense: boolean): string[] {
   return statusLines(snap, autoDefense).slice(2);
 }

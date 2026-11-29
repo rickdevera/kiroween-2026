@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import {
   clampVolume,
+  resolveAutoDefense,
   resolveHighContrast,
   resolveReducedMotion,
 } from "../../../src/client/settings/prefs.js";
@@ -39,5 +40,14 @@ describe("clampVolume (R8.4)", () => {
   it("keeps the current volume for a non-number", () => {
     expect(clampVolume(Number.NaN, 0.9)).toBe(0.9);
     expect(clampVolume(Number.POSITIVE_INFINITY, 0.9)).toBe(0.9);
+  });
+});
+describe("resolveAutoDefense (R5.4, tech steering Decision 4)", () => {
+  it("starts off when nothing is stored", () => {
+    expect(resolveAutoDefense(undefined)).toBe(false);
+  });
+  it("uses the stored value when present", () => {
+    expect(resolveAutoDefense(true)).toBe(true);
+    expect(resolveAutoDefense(false)).toBe(false);
   });
 });

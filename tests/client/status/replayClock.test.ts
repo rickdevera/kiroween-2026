@@ -100,7 +100,7 @@ describe("loop reset (R2.12)", () => {
             id: `e${i}`,
             time: base + o,
             domain: "allowed-1.invalid",
-            client: "demo",
+            client: "c",
             status: "allowed" as const,
           }));
           const n = events.length;

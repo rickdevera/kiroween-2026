@@ -54,7 +54,10 @@ export interface Board {
    * status window runs on replay time, without it on the wall clock (R2.8).
    */
   pushEvent: (ev: BoardEvent, timing?: EventTiming) => void;
-  /** Turn auto-defense on or off. Default on. Auto-detonation and manual fire work either way. */
+  /**
+   * Turn auto-defense on or off. main.ts sets it from the toggle on start, off unless a stored
+   * choice says on (R5.4). Perimeter detonation (R5.3) and manual fire work either way.
+   */
   setAutoDefense: (on: boolean) => void;
   /** Force reduced motion on or off. undefined goes back to the operating system preference. */
   setReducedMotion: (on: boolean | undefined) => void;
@@ -65,7 +68,7 @@ export interface Board {
    * (R5.8, R4.3). Hit detection, score, detonation and statistics do not read it.
    */
   setHalloween: (on: boolean) => void;
-  /** Current DEFCON and Pi-hole totals, for the corner HUD. */
+  /** Current Threat Level and Pi-hole totals, for the corner HUD. */
   getStatus: () => StatusSnapshot;
   stop: () => void;
 }

@@ -14,8 +14,8 @@
  *
  * The SSE payload extends QueryEvent with:
  *  - origin: { country, lat, lon, company?, confidence } from mapDomain(normalizeDomain(event.domain))
- *  - mode: "live" | "demo" | "replay" forwarded from the source
- *  - speed: the replay multiplier, only when the source is a replay (R2.7)
+ *  - mode: "live" | "replay" forwarded from the source
+ *  - speed: the replay multiplier, only when the source replays a file (R2.7)
  *  - passShiftMs: the loop-pass time shift of this event, only for a replay past its first pass,
  *    so the browser's replay clock can show the capture's own time (R2.12)
  */
@@ -29,8 +29,11 @@ import { mapDomain } from "../mapper/mapper.js";
 // Public interfaces
 // ---------------------------------------------------------------------------
 
-/** Where the events come from. The browser shows DEMO MODE for "demo" and REPLAY for "replay". */
-export type StreamMode = "live" | "demo" | "replay";
+/**
+ * Where the events come from. Every replay (capture file, bundled dataset, synthetic fallback)
+ * is "replay" and the browser labels it REPLAY. Live has no label (R2.2).
+ */
+export type StreamMode = "live" | "replay";
 
 /** Minimal interface any event source must satisfy. */
 export interface EventSource {
@@ -67,8 +70,8 @@ interface Startable {
 }
 
 /**
- * Tag an existing source (demo or replay) with its mode. Pass `speed` and `passShiftMs` only
- * for a replay source; the synthetic generator passes neither (R2.7, R2.12).
+ * Tag an existing source (ReplaySource or the synthetic DemoSource) with its mode. Pass `speed`
+ * and `passShiftMs` only for a file replay; the synthetic generator passes neither (R2.7, R2.12).
  */
 export function withMode(
   mode: StreamMode,

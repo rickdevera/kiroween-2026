@@ -5,7 +5,7 @@
 /**
  * Status clock (R2.8, R6.1): replay runs the window on event time; live and synthetic keep the
  * wall clock. Property tests drive the real ReplaySource at any speed, gap cap and loop, and
- * compare block rate and DEFCON after each event with the 1x run (R2.4, R2.9, R2.12).
+ * compare block rate and Threat Level after each event with the 1x run (R2.4, R2.9, R2.12).
  */
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
@@ -44,11 +44,11 @@ function run(
   max: number,
   opts: { speed?: number; maxGapMs?: number; loop?: boolean },
   withSpeed = true,
-): Array<{ blockRate: number; defcon: number; frameBlockRate: number }> {
+): Array<{ blockRate: number; threatLevel: number; frameBlockRate: number }> {
   const wall = fakeWall();
   const clock = createStatusClock(wall.now);
   const status = createStatus();
-  const out: Array<{ blockRate: number; defcon: number; frameBlockRate: number }> = [];
+  const out: Array<{ blockRate: number; threatLevel: number; frameBlockRate: number }> = [];
   let pending: (() => void) | null = null;
   const scheduler: Scheduler = (fn, ms) => {
     pending = () => {
@@ -68,7 +68,11 @@ function run(
     // A per-frame HUD snapshot a while later, before the next event.
     wall.advance(16);
     const frame = snapshot(status, clockNow(clock));
-    out.push({ blockRate: snap.blockRate, defcon: snap.defcon, frameBlockRate: frame.blockRate });
+    out.push({
+      blockRate: snap.blockRate,
+      threatLevel: snap.threatLevel,
+      frameBlockRate: frame.blockRate,
+    });
     if (out.length >= max) src.stop();
   });
   src.start();
@@ -92,7 +96,7 @@ const eventsArb = fc
     let t = 1_761_868_800_000;
     return xs.map((x, i): QueryEvent => {
       t += x.gap;
-      return { id: `e${i}`, time: t, domain: "d.invalid", client: "demo", status: x.status };
+      return { id: `e${i}`, time: t, domain: "d.invalid", client: "c", status: x.status };
     });
   });
 
@@ -126,7 +130,7 @@ describe("clock mode", () => {
 });
 
 describe("status clock properties (R2.4, R2.8, R2.9, R2.12)", () => {
-  it("block rate and DEFCON after each event equal those at 1x, for any speed and gap cap", () => {
+  it("block rate and Threat Level after each event equal those at 1x, for any speed and gap cap", () => {
     fc.assert(
       fc.property(
         eventsArb,
@@ -139,8 +143,8 @@ describe("status clock properties (R2.4, R2.8, R2.9, R2.12)", () => {
           const opts = maxGapMs === undefined ? { speed, loop } : { speed, maxGapMs, loop };
           const fast = run(events, max, opts);
           expect(fast).toHaveLength(base.length);
-          expect(fast.map((r) => [r.blockRate, r.defcon])).toEqual(
-            base.map((r) => [r.blockRate, r.defcon]),
+          expect(fast.map((r) => [r.blockRate, r.threatLevel])).toEqual(
+            base.map((r) => [r.blockRate, r.threatLevel]),
           );
           // The per-frame snapshot uses replay time too, so it matches the after-event value.
           for (const r of fast) expect(r.frameBlockRate).toBe(r.blockRate);

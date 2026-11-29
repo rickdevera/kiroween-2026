@@ -10,7 +10,7 @@
  *    "now" is the wall clock, as before.
  *  - replay: each event is recorded at its own original `time`, and "now" is the latest
  *    event time received, for recording and for every snapshot (including the per-frame HUD).
- * So speed, the idle-gap cap and looping never change the block rate or DEFCON after an event.
+ * So speed, the idle-gap cap and looping never change the block rate or Threat Level after an event.
  * Pure state plus an injectable wall clock. No network.
  */
 export type ClockMode = "wall" | "replay";
