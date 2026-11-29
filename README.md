@@ -16,7 +16,7 @@ A Pi-hole companion that shows your home network's blocked DNS queries on a gree
 
 - Node.js 20 or later
 - npm 10 or later
-- A Pi-hole v6 instance (optional. The app runs in demo mode without one)
+- A Pi-hole v6 instance (optional. Without one, the app replays the bundled dataset)
 
 **Steps**
 
@@ -46,14 +46,15 @@ When the backend starts, it prints one line with the number of origin entries it
    cp .env.example .env
    ```
 
-2. Edit `.env`:
+2. Edit `.env`. `PIHOLE_URL` is commented out in `.env.example`, so remove the `#` in front of it:
 
    | Variable | Description |
    |---|---|
    | `PIHOLE_URL` | Base URL of your Pi-hole v6 instance, no trailing slash (e.g. `http://pi.hole` or `http://192.168.1.2`) |
    | `PIHOLE_PASSWORD` | App password from Pi-hole **Settings → API → App password** |
-   | `DEMO_MODE` | Leave as `false` |
    | `PORT` | Backend port (default `3000`) |
+
+   Leave `REPLAY_FILE` commented out. When it is set, it wins over `PIHOLE_URL`.
 
 3. Start the backend and frontend in two terminals:
 
@@ -67,19 +68,27 @@ When the backend starts, it prints one line with the number of origin entries it
 
 4. Open the URL printed by the frontend dev server (typically `http://localhost:5173`).
 
-The backend authenticates with Pi-hole using your app password. The password is never sent to the browser.
+The backend authenticates with Pi-hole using your app password. The password is never sent to the browser. The board shows no source label in live mode.
 
-## Run (demo mode)
+## Which source runs
 
-No Pi-hole required. The app replays the bundled sanitized dataset, `data/demo-dataset.json`, at its real capture dates and labels the board **DEMO MODE**. A replay clock under the label shows the local date and time of the latest event. The dataset keeps the capture's real timing and block rate, but holds no real allowed domain and no client or device name. The replay loops until you stop it. Synthetic zombies are used only when the dataset file is missing.
+The backend picks one source when it starts:
+
+1. `REPLAY_FILE` is set: replay that capture file.
+2. Otherwise, `PIHOLE_URL` is set: live queries from Pi-hole.
+3. Otherwise: replay the bundled sanitized dataset, `data/demo-dataset.json`. If that file is missing or cannot be read, the backend replays synthetic zombies instead.
+
+Every replay, including the synthetic one, labels the board **REPLAY**. Live mode has no label.
+
+## Run (replay the bundled dataset)
+
+No Pi-hole required. The app replays the bundled sanitized dataset, `data/demo-dataset.json`, and labels the board **REPLAY**. A replay clock under the label shows the local date and time of the latest event. The dataset keeps the capture's real timing and block rate, but holds no real allowed domain and no client or device name. The replay loops until you stop it.
 
 ```bash
 cp .env.example .env
-# DEMO_MODE is set to false in .env.example;
-# either set it to true or leave PIHOLE_URL blank.
 ```
 
-Then start both processes:
+`PIHOLE_URL` and `REPLAY_FILE` are both commented out in `.env.example`, so a fresh `.env` replays the bundled dataset. Start both processes:
 
 ```bash
 # Terminal 1 — backend
@@ -89,37 +98,51 @@ npm run dev:server
 npm run dev:client
 ```
 
-Open `http://localhost:5173`. Demo mode starts automatically when `DEMO_MODE=true` or when `PIHOLE_URL` is empty.
+Open `http://localhost:5173`. The backend logs `[replay] Starting replay of the bundled dataset; no Pi-hole configured.`
+
+If your `.env` sets `PIHOLE_URL`, either comment that line out, or start the backend with the variable set to empty for one run:
+
+```bash
+PIHOLE_URL= npm run dev:server
+```
 
 ## Run (replay a capture file)
 
 No Pi-hole required. The app plays back a local capture file, such as one recorded in live mode with `CAPTURE_MODE=true`, and labels the board **REPLAY**.
 
-Set the path in `.env`:
+Set `REPLAY_FILE` in `.env` to the path of a capture file you choose:
 
 ```
-REPLAY_FILE=data/capture/capture.jsonl
+REPLAY_FILE=<capture file>
 ```
 
-Then start both processes as above. Replay wins over Pi-hole settings and `DEMO_MODE`. It never records a new capture. If the file cannot be read, the backend prints an error and exits. The replay loops, and the same replay clock shows under the **REPLAY** label.
+Then start both processes as above. `REPLAY_FILE` wins over `PIHOLE_URL`. Replay never records a new capture. If the file cannot be read, the backend prints an error and exits. The replay loops, and the same replay clock shows under the **REPLAY** label.
 
 ## Replay speed, gaps and start time
 
-Demo mode and capture replay both read three settings:
+Every file replay, the bundled dataset or a capture file, reads three settings:
 
-- `REPLAY_SPEED` plays faster or slower (0.1 to 200). Above 1, the label shows it, for example **DEMO MODE 20x**. Totals, block rate and DEFCON use the original event times, so they do not change with speed.
+- `REPLAY_SPEED` plays faster or slower (0.1 to 200). Above 1, the label shows it, for example **REPLAY 20x**. Totals, block rate and the Threat Level use the original event times, so they do not change with speed. Synthetic zombies carry no speed.
 - `REPLAY_MAX_GAP_MS` caps the wait between events. Use it for long quiet stretches in a capture, such as a night with no traffic. Event times do not change; the replay clock jumps ahead.
 - `REPLAY_START_MS` starts that many ms into the capture. To start at a date, let the `replay:start` script work out the offset:
 
   ```bash
-  REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+  REPLAY_START_MS=$(npm run -s replay:start -- <date>)
   export REPLAY_START_MS
-  DEMO_MODE=true REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
+  REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
   ```
 
-  The usage is `npm run replay:start -- <date> [<file>]`. `<file>` defaults to `data/demo-dataset.json`; for a capture replay, pass the `REPLAY_FILE` path. The offset is the target epoch ms minus the dataset's `startTime`, or minus the earliest capture record time for a capture file. A date with no zone is local time.
+  The usage is `npm run replay:start -- <date> [<file>]`. `<date>` is ISO 8601, such as `YYYY-MM-DDTHH:MM`, inside the replayed file's range. `<file>` defaults to `data/demo-dataset.json`; for a capture replay, pass the `REPLAY_FILE` path. The offset is the target epoch ms minus the dataset's `startTime`, or minus the earliest capture record time for a capture file. A date with no zone is local time.
 
 Details: [docs/getting-started.md](docs/getting-started.md#replay-speed-gaps-and-start-time). For a run-and-test checklist, see [docs/runbook.md](docs/runbook.md).
+
+## On the board
+
+- **Title.** `ZWACS · Threat Level Dashboard` sits at the top center, with an (i) button after it. The source label (**REPLAY**, or none in live mode) and the replay clock sit directly below the title.
+- **Instructions.** Click (i), or Tab to it and press Enter or Space, to open a short how-to-play popover at the bottom center. Press Esc or activate (i) again to close it and put focus back on (i). A click outside the popover closes it, and a click on the map also fires as usual.
+- **Attract mode.** When the page loads, the popover shows for 10 s, hides for 20 s, and repeats while the board keeps running. Any click, tap or key press ends it; pointer movement alone does not. After 60 s with no click, tap or key press, it starts again. It never opens the popover while the drawer or the settings dialog is open.
+- **HUD.** The corner HUD reads `Threat Level n: LABEL`, from `Threat Level 5: CALM` to `Threat Level 1: CRITICAL`. The board line `Your hits <n>` counts the zombies you shot. It is separate from the Confirmed hits count in The Fallen panel.
+- **Auto-defense.** Off by default. Turn it on in the settings dialog (gear or `s`); the choice is remembered. With it off, zombies still detonate in the perimeter band before they reach the house.
 
 ## Environment variables
 
@@ -127,12 +150,11 @@ All of these except the three `REPLAY_SPEED`, `REPLAY_MAX_GAP_MS` and `REPLAY_ST
 
 | Variable | Description |
 |---|---|
-| `PIHOLE_URL` | Base URL of your Pi-hole v6 instance. Empty means demo mode |
+| `PIHOLE_URL` | Base URL of your Pi-hole v6 instance. Commented out in `.env.example`. When it and `REPLAY_FILE` are both unset or empty, the bundled `data/demo-dataset.json` is replayed |
 | `PIHOLE_PASSWORD` | Pi-hole app password. Stays on the backend |
-| `DEMO_MODE` | `true` forces demo mode |
 | `PORT` | Backend port. Default `3000` |
 | `CAPTURE_MODE` | `true` records live queries to `data/capture/capture.jsonl`. Live mode only |
-| `REPLAY_FILE` | Path to a local capture file to replay. No default |
+| `REPLAY_FILE` | Path to a local capture file to replay. Wins over `PIHOLE_URL`. No default |
 | `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root |
 | `REPLAY_SPEED` | Replay speed multiplier. Default `1`, range `0.1` to `200`. An invalid value logs one line and uses `1` |
 | `REPLAY_MAX_GAP_MS` | Cap on the wait between events, applied before speed. Unset means no cap |

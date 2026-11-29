@@ -11,20 +11,33 @@ To install and run it, see [getting-started.md](getting-started.md). For a short
 
 ## Data flow
 
+Source, picked once at startup (R2.1):
+
 ```
-Pi-hole v6 API ──┐
-Demo source ─────┼──> normalizer ──> origin mapper ──> event stream (SSE) ──> browser board
-Replay file ─────┘                    (data/origins.json)   GET /events
+REPLAY_FILE set? ──yes──> capture file replay          (mode replay, label REPLAY)
+   │ no
+PIHOLE_URL set?  ──yes──> Pi-hole v6 API, live         (mode live, no label)
+   │ no
+   └────────────────────> data/demo-dataset.json replay (mode replay, label REPLAY)
+                            missing or unreadable:
+                            synthetic fallback          (mode replay, label REPLAY)
 ```
 
-1. **One source per run.** The backend picks a single source when it starts (`src/server/index.ts`):
+Then, for every source:
+
+```
+source ──> normalizer ──> origin mapper ──> event stream (SSE) ──> browser board
+                          (data/origins.json)   GET /events
+```
+
+1. **One source per run.** The backend picks a single source when it starts (`selectSource` in `src/server/demo/select.ts`, called from `src/server/index.ts`). An empty value counts as unset.
    1. `REPLAY_FILE` is set: replay that capture file.
-   2. `DEMO_MODE=true`, or `PIHOLE_URL` is empty: demo.
-   3. Otherwise: live Pi-hole.
+   2. Otherwise, `PIHOLE_URL` is set: live Pi-hole.
+   3. Otherwise: replay the bundled sanitized dataset, `data/demo-dataset.json`. If it is missing or cannot be read, replay the synthetic generator.
 2. **Same event shape.** Every source emits the same `QueryEvent { id, time, domain, client, status }`, where `status` is `blocked` or `allowed`.
 3. **Normalize, then map.** For each event, the event stream normalizes the domain and looks up its origin.
-4. **Stream to the browser.** The backend sends each event, plus its `origin` and the source `mode` (`live`, `demo` or `replay`), as one Server-Sent Events message on `GET /events`.
-5. **Draw.** The browser launches a zombie for a blocked event and draws an arc for an allowed one. It shows a **DEMO MODE** label for `demo`, a **REPLAY** label for `replay`, and no label for `live`.
+4. **Stream to the browser.** The backend sends each event, plus its `origin` and the source `mode` (`live` or `replay`), as one Server-Sent Events message on `GET /events`. A file replay, the bundled dataset or a capture file, also sends its `speed`. Live and the synthetic generator send none.
+5. **Draw.** The browser launches a zombie for a blocked event and draws an arc for an allowed one. It shows a **REPLAY** label for `replay`, with the speed beside it above 1 (for example **REPLAY 20x**), and no label for `live`.
 
 ## Backend components (`src/server/`)
 
@@ -32,8 +45,9 @@ Replay file ─────┘                    (data/origins.json)   GET /eve
 |---|---|---|
 | Entry point | `src/server/index.ts` | Loads the origin dataset, picks the source, starts the event stream. In live mode it polls Pi-hole every 5 seconds. |
 | Pi-hole client | `src/server/pihole/` | Authenticates against the Pi-hole v6 API with the app password, polls queries since a timestamp, and classifies each one as blocked or allowed. `shutdown.ts` ends the Pi-hole session when the process stops. |
-| Demo source | `src/server/demo/source.ts` | Generates synthetic events from a built-in list of domains and clients, one per second. |
-| Replay source | `src/server/demo/replay.ts` | Reads a local capture file, sorts it by time, and plays it back at the original gaps with the original timestamps. Exits with an error if the file has no valid records. |
+| Source selection | `src/server/demo/select.ts` | `selectSource` picks `file` when `REPLAY_FILE` is set, else `live` when `PIHOLE_URL` is set, else `dataset` when `data/demo-dataset.json` loaded, else `synthetic` (R2.1). Every kind except `live` streams with mode `replay`. |
+| Replay source | `src/server/demo/replay.ts` | Replays a local capture file (`REPLAY_FILE`) or the bundled dataset in time order with the original timestamps, at the speed, gap cap and start offset set by `REPLAY_SPEED`, `REPLAY_MAX_GAP_MS` and `REPLAY_START_MS`, and loops until stopped. An unreadable `REPLAY_FILE` prints an error and exits. |
+| Synthetic fallback | `src/server/demo/source.ts` | Generates synthetic events from a built-in list of domains and clients, one per second. Used only when `data/demo-dataset.json` is missing or cannot be read. Labelled REPLAY, with no speed. |
 | Capture | `src/server/capture/` | Writes live queries to `data/capture/capture.jsonl` when `CAPTURE_MODE=true`, skipping ids already in the file. Also holds the capture summary, backfill, and sanitizer code the scripts use. |
 | Query normalizer | `src/server/normalizer/` | Lowercases the domain, strips trailing dots, and reduces it to the registrable domain (for example, `pagead2.googlesyndication.com` becomes `googlesyndication.com`). Uses the local public-suffix list in `tldts`. |
 | Origin mapper | `src/server/mapper/` | Looks up a normalized domain in the in-memory origin dataset and returns `{ country, lat, lon, company?, confidence }`. |
@@ -52,13 +66,13 @@ Replay file ─────┘                    (data/origins.json)   GET /eve
 |---|---|---|
 | Entry point | `src/client/main.ts`, `index.html` | Wires the board, HUD, drawer, settings and sound, and opens the event stream. |
 | Board | `src/client/board/` | Canvas 2D world map, house marker, zombies, arcs, missiles, explosions, crosshair, keyboard control, scanlines, and the game loop. Connects to `/events` on the page's host at port `3000`. |
-| Status | `src/client/status/` | Rolling-window block rate, DEFCON level, Pi-hole totals, and the compact corner HUD. |
+| Status | `src/client/status/` | Rolling-window block rate, Threat Level, Pi-hole totals, and the compact corner HUD, which reads `Threat Level n: LABEL`. |
 | Insights | `src/client/insights/` | Side drawer with top blocked domains, top tracker companies, top clients, and a plain-language summary. |
 | Settings | `src/client/settings/` | Reduced motion, high contrast, and volume preferences. |
 | Sound | `src/client/audio/` | Web Audio synthesis of every sound. No audio files and no network requests. Plays at most 5 effects at once. |
 | Faces | `src/client/faces/` | Loads the face manifest and preloads the face images. Zombies take the faces in manifest order, then start again from the first. Falls back to a default face if an image fails to load. |
 
-The game score (zombies the user shot) is kept apart from the Pi-hole totals. Shooting never changes the totals or DEFCON.
+The game score (zombies the user shot, shown on the board as `Your hits`) is kept apart from the Pi-hole totals. Shooting never changes the totals or the Threat Level.
 
 ## Privacy boundary (R1.5)
 
@@ -100,12 +114,11 @@ These come from `.env.example`. `npm run dev:server` reads `.env` at start.
 
 | Variable | What it does |
 |---|---|
-| `PIHOLE_URL` | Base URL of the Pi-hole v6 instance, no trailing slash. Empty means demo mode. |
+| `PIHOLE_URL` | Base URL of the Pi-hole v6 instance, no trailing slash. Commented out in `.env.example`. When it and `REPLAY_FILE` are both unset, the bundled `data/demo-dataset.json` is replayed. |
 | `PIHOLE_PASSWORD` | Pi-hole app password. Backend only. |
-| `DEMO_MODE` | `true` forces demo mode. |
 | `PORT` | Backend HTTP port. Default `3000`. The board connects to port `3000`. |
 | `CAPTURE_MODE` | `true` writes live queries to `data/capture/capture.jsonl`. Live mode only. |
-| `REPLAY_FILE` | Path to a local capture file to replay. No default. Wins over every other source. |
+| `REPLAY_FILE` | Path to a local capture file to replay. Wins over `PIHOLE_URL`. No default. |
 | `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root. |
 
 ## Not built

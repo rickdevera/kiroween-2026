@@ -13,7 +13,7 @@ There are three ways to run the board. Pick one.
 
 | Way | Needs a Pi-hole | Board label |
 |---|---|---|
-| Demo mode | No | DEMO MODE |
+| Replay the bundled dataset | No | REPLAY |
 | Live Pi-hole | Yes (v6) | none |
 | Replay a capture file | No | REPLAY |
 
@@ -63,47 +63,50 @@ If the file is missing, unreadable, or empty, the line starts with `[mapper] WAR
 
 The backend picks its data source when it starts, in this order:
 
-1. `REPLAY_FILE` is set: replay.
-2. `DEMO_MODE=true`, or `PIHOLE_URL` is empty: demo.
-3. Otherwise: live Pi-hole.
+1. `REPLAY_FILE` is set: replay that capture file.
+2. Otherwise, `PIHOLE_URL` is set: live Pi-hole.
+3. Otherwise: replay the bundled dataset, `data/demo-dataset.json`. If that file is missing or cannot be read, replay synthetic zombies instead.
 
-## Way 1: Demo mode (no Pi-hole)
+An empty value counts as unset. Every replay, synthetic zombies included, shows the **REPLAY** label. Live mode shows no label.
 
-The board replays the bundled sanitized dataset, `data/demo-dataset.json`. It keeps the real timing and block rate of a recorded capture, at the capture's real dates, but holds no real allowed domain and no client or device name. Nothing on your network is shown.
+## Way 1: Replay the bundled dataset (no Pi-hole)
 
-In `.env`, use either of these:
+The board replays the bundled sanitized dataset, `data/demo-dataset.json`. It keeps the real timing and block rate of a recorded capture, but holds no real allowed domain and no client or device name. Nothing on your network is shown.
 
-```
-DEMO_MODE=true
-```
+`.env.example` has `PIHOLE_URL` and `REPLAY_FILE` commented out, so the `.env` you copied from it already picks this way. Start the two processes.
 
-or leave `PIHOLE_URL` empty. Then start the two processes.
+If your `.env` sets `PIHOLE_URL`, comment that line out, or set it to empty for one run:
 
-The backend logs `Starting in DEMO MODE`, then one line like this:
-
-```
-[demo] Replaying <path to data/demo-dataset.json>: <count> events at 1x, start 0 ms, no gap cap, looping.
+```bash
+PIHOLE_URL= npm run dev:server
 ```
 
-The board shows a **DEMO MODE** label. The label is there so nobody mistakes the zombies for live traffic. When the dataset reaches its last event, it starts again from the first (or from `REPLAY_START_MS`), and keeps going until you stop the backend.
+The backend logs `[replay] Starting replay of the bundled dataset; no Pi-hole configured.`, then one line like this:
 
-If `data/demo-dataset.json` is missing or unusable, the backend logs `[demo] No usable dataset at <path>; using the synthetic generator.` and emits one synthetic zombie per second instead.
+```
+[replay] Replaying <path to data/demo-dataset.json>: <count> events at 1x, start 0 ms, no gap cap, looping.
+```
+
+The board shows a **REPLAY** label. The label is there so nobody mistakes the zombies for live traffic. When the dataset reaches its last event, it starts again from the first (or from `REPLAY_START_MS`), and keeps going until you stop the backend.
+
+If `data/demo-dataset.json` is missing or unusable, the backend logs `[replay] Starting replay of the synthetic fallback; no Pi-hole configured and no usable dataset at <path>.` and emits one synthetic zombie per second instead. The board still shows **REPLAY**.
 
 ### The replay clock
 
-When the board plays recorded data (the demo dataset or a capture file), a clock line sits right under the **DEMO MODE** or **REPLAY** label. It shows the local date and time of the latest event, as `YYYY-MM-DD HH:MM:SS`, and changes at most once per second. After a loop, it goes back to the capture's own date. The clock is hidden in live mode and for synthetic zombies. It is display only and changes no count, score or DEFCON.
+When the board plays a file (the bundled dataset or a capture file), a clock line sits right under the **REPLAY** label. It shows the local date and time of the latest event, as `YYYY-MM-DD HH:MM:SS`, and changes at most once per second. After a loop, it goes back to the capture's own date. The clock is hidden in live mode and for synthetic zombies. It is display only and changes no count, score or Threat Level.
 
 ## Way 2: Live Pi-hole
 
 The board shows your real blocked queries.
 
-In `.env`:
+In `.env`, remove the `#` in front of `PIHOLE_URL` and fill in both lines:
 
 ```
 PIHOLE_URL=http://pi.hole
 PIHOLE_PASSWORD=your-app-password-here
-DEMO_MODE=false
 ```
+
+Leave `REPLAY_FILE` commented out, because it wins over `PIHOLE_URL`.
 
 - `PIHOLE_URL` is the base URL of your Pi-hole v6, with no trailing slash. For example, `http://pi.hole` or `http://192.168.1.2`.
 - `PIHOLE_PASSWORD` is the app password from Pi-hole **Settings > API > App password**.
@@ -126,19 +129,19 @@ Capture only works in live mode.
 
 Replay plays back a saved capture file, such as one recorded in live mode. It reads a local file only.
 
-In `.env`, set the path:
+In `.env`, set the path to a capture file you choose:
 
 ```
-REPLAY_FILE=data/capture/capture.jsonl
+REPLAY_FILE=<capture file>
 ```
 
 Then start the two processes. The backend logs `[replay] Replaying <file>: <count> events at 1x, start 0 ms, no gap cap, looping.`, and the board shows a **REPLAY** label with the replay clock under it.
 
-Replay wins over everything else. It ignores Pi-hole settings and `DEMO_MODE`, it never records a new capture, and it never falls back to synthetic zombies. If the file cannot be read, the backend prints an error and exits. Like demo mode, it loops until you stop it.
+Replay wins over everything else. It ignores `PIHOLE_URL`, it never records a new capture, and it never falls back to synthetic zombies. If the file cannot be read, the backend prints an error and exits. Like the bundled dataset, it loops until you stop it.
 
 ## Replay speed, gaps and start time
 
-These three settings apply to both demo mode and a `REPLAY_FILE` replay. Live mode ignores them.
+These three settings apply to both the bundled dataset and a `REPLAY_FILE` replay. Live mode and synthetic zombies ignore them.
 
 | Variable | What it does |
 |---|---|
@@ -146,7 +149,7 @@ These three settings apply to both demo mode and a `REPLAY_FILE` replay. Live mo
 | `REPLAY_MAX_GAP_MS` | Cap on the wait between events, in ms, applied before the speed. Unset means no cap |
 | `REPLAY_START_MS` | Start offset into the capture, in ms. Unset means `0` |
 
-Speed changes only how fast zombies appear. Totals, the block rate and DEFCON come from the original event times, so they are the same at any speed. When the speed is above 1, the label shows it, for example **DEMO MODE 20x** or **REPLAY 20x**.
+Speed changes only how fast zombies appear. Totals, the block rate and the Threat Level come from the original event times, so they are the same at any speed. When the speed is above 1, the label shows it, for example **REPLAY 20x**.
 
 An invalid value logs one line and the backend keeps running:
 
@@ -158,7 +161,7 @@ An invalid value logs one line and the backend keeps running:
 
 A capture can have long stretches with no queries, for example overnight or while the network was off. Replay waits through them. At 1x a 10-hour gap is 10 hours of empty board, and even at 200x it is 3 minutes.
 
-`REPLAY_MAX_GAP_MS` shortens any wait longer than its value to that value, before the speed applies. Event times do not change, so totals and DEFCON stay the same, and the replay clock jumps ahead across the gap.
+`REPLAY_MAX_GAP_MS` shortens any wait longer than its value to that value, before the speed applies. Event times do not change, so totals and the Threat Level stay the same, and the replay clock jumps ahead across the gap.
 
 ```bash
 REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
@@ -172,24 +175,24 @@ REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
 npm run replay:start -- <date> [<file>]
 ```
 
-- `<date>` is ISO 8601, for example `2026-11-21T18:00`. With no zone it is local time. With `Z` or an offset such as `+01:00` it is that zone.
+- `<date>` is ISO 8601, in the form `YYYY-MM-DDTHH:MM`, and must fall inside the file's range. With no zone it is local time. With `Z` or an offset such as `+01:00` it is that zone.
 - `<file>` defaults to `data/demo-dataset.json`. For a capture replay, pass the same file you set as `REPLAY_FILE`. The script does not read `REPLAY_FILE`.
 
 The script prints only the number, so you can capture it in the shell. Use `-s` so npm prints nothing else:
 
 ```bash
-# Terminal 1: demo mode from a date, at 20x
-REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+# Terminal 1: the bundled dataset from a date, at 20x
+REPLAY_START_MS=$(npm run -s replay:start -- <date>)
 export REPLAY_START_MS
-DEMO_MODE=true REPLAY_SPEED=20 npm run dev:server
+REPLAY_SPEED=20 npm run dev:server
 ```
 
-For a capture file:
+For a capture file you choose:
 
 ```bash
-REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00 data/capture/capture.jsonl)
+REPLAY_START_MS=$(npm run -s replay:start -- <date> <capture file>)
 export REPLAY_START_MS
-REPLAY_FILE=data/capture/capture.jsonl npm run dev:server
+REPLAY_FILE=<capture file> npm run dev:server
 ```
 
 The formula:
@@ -209,7 +212,7 @@ A capture can hold tracker domains that the origin dataset does not know. Those 
 # 1. See the blocked domains and how many the mapper already knows.
 #    Read the "Top blocked domains" list and the
 #    "Origin-mapper coverage of blocked domains" line at the end.
-npm run capture:summary -- data/capture/capture.jsonl
+npm run capture:summary -- <capture file>
 
 # 2. Edit data/company-countries.json. Add a row for each missing company,
 #    or add the missing domains to an existing row (shape below).
@@ -223,11 +226,11 @@ cp data/origins.json data/capture/origins-replay.json
 #    ORIGINS_FILE=data/capture/origins-replay.json
 
 # 5. Check coverage again. This reads data/origins.json, which step 3 just wrote.
-npm run capture:summary -- data/capture/capture.jsonl
+npm run capture:summary -- <capture file>
 
 # 6. Start the replay. The backend's first line should read
 #    [mapper] Loaded <count> origin entries from <path to origins-replay.json>
-REPLAY_FILE=data/capture/capture.jsonl npm run dev:server
+REPLAY_FILE=<capture file> npm run dev:server
 ```
 
 Each row in `data/company-countries.json` has this shape. `city`, `lat`, and `lon` are optional. Without `lat` and `lon`, the build uses the country's centroid.
@@ -256,37 +259,38 @@ What the scripts actually do:
 
 Each example starts from the repo folder, and each uses two terminals. The first two commands (`npm install` and `npm run build:dataset`) only need to run once. Variables set on the command line apply to that run and take precedence over the same names in `.env`.
 
-### Example 1: Run demo mode
+### Example 1: Replay the bundled dataset
 
 ```bash
 # Once, after cloning
 npm install
 npm run build:dataset
 
-# Terminal 1: backend, replays the bundled sanitized dataset
-DEMO_MODE=true npm run dev:server
+# Terminal 1: backend, replays the bundled sanitized dataset.
+# The empty values win over PIHOLE_URL or REPLAY_FILE in .env.
+PIHOLE_URL= REPLAY_FILE= npm run dev:server
 
 # Terminal 2: frontend
 npm run dev:client
 ```
 
-Open `http://localhost:5173`. The board shows the **DEMO MODE** label and the replay clock under it. To play it faster, start the backend with `DEMO_MODE=true REPLAY_SPEED=20 npm run dev:server`. The label then reads **DEMO MODE 20x**.
+Open `http://localhost:5173`. The board shows the **REPLAY** label and the replay clock under it. To play it faster, start the backend with `PIHOLE_URL= REPLAY_FILE= REPLAY_SPEED=20 npm run dev:server`. The label then reads **REPLAY 20x**.
 
-### Example 2: Run replay
+### Example 2: Replay a capture file
 
 ```bash
 # Once, after cloning
 npm install
 npm run build:dataset
 
-# Terminal 1: backend, play back a saved capture file
-REPLAY_FILE=data/capture/capture.jsonl npm run dev:server
+# Terminal 1: backend, play back a capture file you choose
+REPLAY_FILE=<capture file> npm run dev:server
 
 # Terminal 2: frontend
 npm run dev:client
 ```
 
-Open `http://localhost:5173`. The board shows the **REPLAY** label. Replace the path with any capture file you have.
+Open `http://localhost:5173`. The board shows the **REPLAY** label. Replace `<capture file>` with the path of any capture file you have.
 
 ### Example 3: Monitor a live Pi-hole
 
@@ -296,7 +300,7 @@ npm install
 npm run build:dataset
 
 # Terminal 1: backend, real blocked queries from your Pi-hole v6
-PIHOLE_URL=http://pi.hole PIHOLE_PASSWORD=your-app-password-here DEMO_MODE=false npm run dev:server
+PIHOLE_URL=http://pi.hole PIHOLE_PASSWORD=your-app-password-here npm run dev:server
 
 # Terminal 2: frontend
 npm run dev:client
@@ -308,12 +312,11 @@ Open `http://localhost:5173`. The board shows no source label. Use your own Pi-h
 
 | Variable | What it does |
 |---|---|
-| `PIHOLE_URL` | Base URL of your Pi-hole v6 |
+| `PIHOLE_URL` | Base URL of your Pi-hole v6. Commented out in `.env.example`. When it and `REPLAY_FILE` are both unset, the bundled `data/demo-dataset.json` is replayed |
 | `PIHOLE_PASSWORD` | Pi-hole app password |
-| `DEMO_MODE` | `true` forces demo mode |
 | `PORT` | Backend port. Default `3000` |
 | `CAPTURE_MODE` | `true` records live queries. Live mode only |
-| `REPLAY_FILE` | Path to a capture file to replay |
+| `REPLAY_FILE` | Path to a capture file to replay. Wins over `PIHOLE_URL`. No default |
 | `ORIGINS_FILE` | Path to the origin dataset. Optional. Default `data/origins.json` at the repo root |
 | `REPLAY_SPEED` | Replay speed multiplier. Default `1`, range `0.1` to `200`. An invalid value logs one line and uses `1` |
 | `REPLAY_MAX_GAP_MS` | Cap on the wait between events, applied before speed. Unset means no cap |

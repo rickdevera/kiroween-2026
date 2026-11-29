@@ -7,6 +7,34 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There is one entry per execution uuid, newest first, dated from that uuid's source commit.
 
+## [99311ce6] - 2026-11-29
+
+Source commit `d8de2a1`.
+
+### Added
+
+- Title and instructions. The board shows `ZWACS · Threat Level Dashboard` at the top center with an (i) button, and the source label and replay clock directly below it. The (i) button opens a how-to-play popover at the bottom center by click, Enter or Space. Esc or a second activation closes it and returns focus to (i). A click outside closes it, and a map click that closes it also fires. Only one of the drawer, the settings dialog and the popover is open at a time. New `src/client/settings/info.ts`.
+- Attract mode. From page load, the popover shows for 10 s and hides for 20 s, and repeats. A click, tap or key press ends it, and it starts again after 60 s with no input. It never moves focus or starts audio. New `src/client/settings/attract.ts` and the `ATTRACT_SHOW_MS`, `ATTRACT_HIDE_MS` and `ATTRACT_IDLE_MS` constants in `src/client/tuning.ts`.
+- Source selection. New pure `selectSource` in `src/server/demo/select.ts`: `REPLAY_FILE`, else `PIHOLE_URL` live, else the bundled `data/demo-dataset.json`, else the synthetic fallback. An empty value counts as unset.
+- Favicon. An original zombie-head SVG icon, `src/client/public/favicon.svg`, linked from `src/client/index.html`.
+- Tests: `tests/server/demo/select.test.ts`, `tests/client/settings/attract.test.ts`, `tests/client/settings/info.test.ts`, and new cases in the HUD, status, prefs, stream and dialog tests.
+
+### Changed
+
+- The alert level is now called Threat Level, because the hackathon rules do not allow trademarked names. The HUD reads `Threat Level n: LABEL`, from `Threat Level 5: CALM` to `Threat Level 1: CRITICAL`, and a level change is announced once with no prefix. Code names changed to match (`threatLevel`, `threatLevelFor`, `threatLevelLabel` and the `THREAT_LEVEL_*` constants). Thresholds, the hold and the pulse are unchanged.
+- One replay mode. Demo mode, the `DEMO_MODE` variable and the DEMO MODE label are removed. Every replay, whether a capture file, the bundled dataset or the synthetic fallback, shows **REPLAY**, with the speed beside it above 1 (for example **REPLAY 20x**). Live mode has no label. Event modes are `live` and `replay` only. The `[demo]` log tag is now `[replay]`. An old `.env` that still sets `DEMO_MODE` is ignored, so with `PIHOLE_URL` set it now starts live.
+- `.env.example`: `PIHOLE_URL` is commented out, so a fresh `.env` replays the bundled dataset. To replay it while `.env` sets `PIHOLE_URL`, run `PIHOLE_URL= npm run dev:server` or comment the line out.
+- Auto-defense is off by default. A stored choice still wins. Zombies still detonate in the perimeter band with it off.
+- The board's score line reads `Your hits <n>`, apart from Confirmed hits in The Fallen panel.
+- `package.json`: the description no longer names a trademark.
+- `.kiro/specs/zwacs/tasks.md`: checked the Phase 5g demo-mode removal line and the three Phase 5k lines.
+
+### Known gaps
+
+- Not run in a browser by the Developer sessions: the REPLAY label, the HUD text and announcement, the title layout at several widths, the popover keys and focus, attract timing in real time, auto-defense in a fresh profile, the `Your hits` line and the favicon. The human regression covers them. `npm test` (537 tests), `npm run lint` and `npm run build` pass.
+- The synthetic fallback branch was not started; it is covered by tests.
+- A browser may still request `/favicon.ico`.
+
 ## [081bbb20] - Unreleased
 
 Source commit not yet recorded. This entry also covers the Phase 5d layout work from uuid 81a5e5b8.
@@ -14,7 +42,7 @@ Source commit not yet recorded. This entry also covers the Phase 5d layout work 
 ### Added
 
 - Full-screen map. The board fills the viewport and is cropped to cover, centered. Pointer positions are mapped back to canvas coordinates. New pure module `src/client/board/fit.ts`.
-- Corner HUD. A button in the corner shows the DEFCON level and totals and opens the drawer. The canvas score and auto-defense lines are drawn at the visible top-left, below the button. New `src/client/status/hud.ts`, plus `boardLines` in `src/client/status/status.ts`.
+- Corner HUD. A button in the corner shows the alert level and totals and opens the drawer. The canvas score and auto-defense lines are drawn at the visible top-left, below the button. New `src/client/status/hud.ts`, plus `boardLines` in `src/client/status/status.ts`.
 - Insight drawer. The insight panel is now a right-side drawer. It opens with the HUD button or the `i` key and closes with its Close button, `i` or Esc. Opening moves focus into the drawer, and closing returns focus to where it was (or to the canvas). The slide is off under reduced motion. New `src/client/insights/drawer.ts`. Details show when a list item is selected.
 - Crosshair with lock-on. The crosshair follows the pointer over the map. When the pointer is not over the map, arrow keys move it, and Space or Enter fires at it. It locks on to inbound blocked zombies within the hit radius, drawn as brackets with a center dot, a higher alpha and a heavier line (static under reduced motion). The normal cursor is hidden over the canvas only, and returns over the HUD, drawer and controls. New `src/client/board/crosshair.ts`.
 - Tests: `tests/client/board/fit.test.ts`, `tests/client/board/crosshair.test.ts`, `tests/client/insights/drawer.test.ts`, `tests/client/status/hud.test.ts`.
@@ -56,7 +84,7 @@ Source commit not yet recorded.
 
 ### Added
 
-- Capture mode. Set `CAPTURE_MODE=true` to append each live query to `data/capture/capture.jsonl` (default `false`). Live mode only; demo mode never writes a capture file. Each line is one JSON record with `id`, `time`, `domain`, `client`, `status` and `piholeStatus`. Records whose `id` is already in the file are skipped, including after a restart. `data/capture/` is ignored in `.gitignore`.
+- Capture mode. Set `CAPTURE_MODE=true` to append each live query to `data/capture/capture.jsonl` (default `false`). Live mode only; the synthetic source never writes a capture file. Each line is one JSON record with `id`, `time`, `domain`, `client`, `status` and `piholeStatus`. Records whose `id` is already in the file are skipped, including after a restart. `data/capture/` is ignored in `.gitignore`.
 - With capture on, the per-event `[live]` console lines are replaced by one line per minute: `[capture] last minute: <n> new, <total> total`.
 - Capture summary script. `npm run capture:summary [-- path]` reads the capture file and prints the blocked and allowed ratio (overall and per local hour), status breakdown, peak queries per minute and per second, bursts, distinct blocked domains, top domains, top blocked domains, top clients and origin mapper coverage.
 

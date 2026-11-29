@@ -29,11 +29,13 @@ Runs `tsx watch --env-file-if-exists=.env src/server/index.ts`. Restarts when a 
 
 At startup it loads the origin dataset and prints one line: `[mapper] Loaded <count> origin entries from <path>`, or a `[mapper] WARNING:` line when the dataset is missing, unreadable, or empty. It then picks one source:
 
-1. Replay, when `REPLAY_FILE` is set. Prints `[replay] Replaying <file>: <count> events at <speed>x, start <ms> ms, <no gap cap | gap cap <ms> ms>, looping.` Exits with status 1 if the file cannot be read. Never records a capture.
-2. Demo, when `DEMO_MODE=true` or `PIHOLE_URL` is empty. Prints `[server] Starting in DEMO MODE — no Pi-hole configured.`, then replays the bundled sanitized dataset `data/demo-dataset.json` at its real capture dates and prints `[demo] Replaying <path>: <count> events at <speed>x, start <ms> ms, <no gap cap | gap cap <ms> ms>, looping.` Only when that file is missing or unusable, it prints `[demo] No usable dataset at <path>; using the synthetic generator.` and emits one synthetic event per second.
-3. Live Pi-hole otherwise. Checks the app password, exits with status 1 if auth fails, then polls Pi-hole every 5 seconds starting from one minute ago.
+1. Replay of a capture file, when `REPLAY_FILE` is set. Prints `[replay] Replaying <file>: <count> events at <speed>x, start <ms> ms, <no gap cap | gap cap <ms> ms>, looping.` Exits with status 1 if the file cannot be read. Never records a capture.
+2. Live Pi-hole, when `PIHOLE_URL` is set. Checks the app password, exits with status 1 if auth fails, then polls Pi-hole every 5 seconds starting from one minute ago.
+3. Replay of the bundled dataset otherwise. Prints `[replay] Starting replay of the bundled dataset; no Pi-hole configured.`, then replays the bundled sanitized dataset `data/demo-dataset.json` and prints `[replay] Replaying <path>: <count> events at <speed>x, start <ms> ms, <no gap cap | gap cap <ms> ms>, looping.` Only when that file is missing or unusable, it prints `[replay] Starting replay of the synthetic fallback; no Pi-hole configured and no usable dataset at <path>.` and emits one synthetic event per second.
 
-Both replays (1 and the dataset in 2) loop: after the last event they start again from `REPLAY_START_MS`, with later timestamps and new ids, until stopped. Each replayed event carries the speed, which the board shows next to the label when it is above 1 (`DEMO MODE 20x`, `REPLAY 20x`), and the board shows a replay clock with the local date and time of the latest event under the label. Live mode and the synthetic generator carry no speed and show no clock.
+An empty value counts as unset, so `PIHOLE_URL= npm run dev:server` replays the bundled dataset even when `.env` sets `PIHOLE_URL`.
+
+Both file replays (1 and the dataset in 3) loop: after the last event they start again from `REPLAY_START_MS`, with later timestamps and new ids, until stopped. Each replayed event carries the speed, which the board shows next to the label when it is above 1 (`REPLAY 20x`), and the board shows a replay clock with the local date and time of the latest event under the label. Every replay, the synthetic fallback included, is labelled **REPLAY**. Live mode has no label. Live mode and the synthetic generator carry no speed and show no clock.
 
 Events go to the browser over Server-Sent Events on `PORT`.
 
@@ -43,14 +45,13 @@ none
 
 **ENVIRONMENT**
 
-- `PIHOLE_URL`: Pi-hole v6 base URL. Empty means demo mode.
+- `PIHOLE_URL`: Pi-hole v6 base URL. Commented out in `.env.example`. When it and `REPLAY_FILE` are both unset or empty, the bundled `data/demo-dataset.json` is replayed.
 - `PIHOLE_PASSWORD`: Pi-hole app password. Stays on the backend.
-- `DEMO_MODE`: `true` forces demo mode.
 - `PORT`: HTTP port for the event stream. Default `3000`.
 - `CAPTURE_MODE`: `true` records live queries. Live mode only.
-- `REPLAY_FILE`: capture file to replay. No default.
+- `REPLAY_FILE`: capture file to replay. Wins over `PIHOLE_URL`. No default.
 - `ORIGINS_FILE`: origin dataset path, resolved against the working directory. Default `data/origins.json`.
-- `REPLAY_SPEED`: replay speed multiplier. Default 1, range 0.1 to 200. An invalid value logs one line and uses 1. Changes only when zombies appear; totals, block rate and DEFCON use the original event times.
+- `REPLAY_SPEED`: replay speed multiplier. Default 1, range 0.1 to 200. An invalid value logs one line and uses 1. Changes only when zombies appear; totals, block rate and the Threat Level use the original event times.
 - `REPLAY_MAX_GAP_MS`: cap on the wait between events, applied before speed. Unset means no cap. Use it to skip long quiet stretches in a capture. Event times do not change. A value that is not a positive number logs one line and means no cap.
 - `REPLAY_START_MS`: start offset into the capture, in ms. Unset means 0. Earlier events are skipped, and every loop pass starts at the same point. A value that is not a number 0 or above logs one line and means 0. See [replay:start](#replaystart) to get the offset for a date.
 
@@ -58,29 +59,29 @@ none
 
 - `.env`: read when present.
 - `data/origins.json`, or the `ORIGINS_FILE` path: read at startup.
-- `data/demo-dataset.json`: read in demo mode.
+- `data/demo-dataset.json`: read when `REPLAY_FILE` and `PIHOLE_URL` are both unset.
 - The `REPLAY_FILE` path: read in replay mode.
 - `data/capture/capture.jsonl`: appended to in live mode when `CAPTURE_MODE=true`. Events already in the file (same id) are not written again.
 
 **EXAMPLES**
 
 ```bash
-# Live, demo, or replay, depending on .env
+# Capture file, live, or the bundled dataset, depending on .env
 npm run dev:server
 
-# Force demo mode for one run
-DEMO_MODE=true npm run dev:server
+# Replay the bundled dataset for one run, even when .env sets PIHOLE_URL
+PIHOLE_URL= npm run dev:server
 
-# Replay a capture with its own origin dataset
-REPLAY_FILE=data/capture/capture.jsonl ORIGINS_FILE=data/capture/origins-replay.json npm run dev:server
+# Replay a capture file you choose, with its own origin dataset
+REPLAY_FILE=<capture file> ORIGINS_FILE=<origin dataset> npm run dev:server
 
-# Demo mode at 20x, with waits between events capped at 5 s
-DEMO_MODE=true REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
+# The bundled dataset at 20x, with waits between events capped at 5 s
+PIHOLE_URL= REPLAY_FILE= REPLAY_SPEED=20 REPLAY_MAX_GAP_MS=5000 npm run dev:server
 
-# Demo mode from a date
-REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+# The bundled dataset from a date
+REPLAY_START_MS=$(npm run -s replay:start -- <date>)
 export REPLAY_START_MS
-DEMO_MODE=true npm run dev:server
+PIHOLE_URL= REPLAY_FILE= npm run dev:server
 ```
 
 ### dev:client
@@ -274,7 +275,7 @@ On an error, prints one line starting with `[replay:start]` on stderr, prints no
 
 **OPTIONS**
 
-- `date`: first positional argument. Required. ISO 8601 date or date-time, for example `2026-11-21` or `2026-11-21T18:00`. Seconds and milliseconds are optional. With no zone it is local time (a date alone is local midnight). `Z`, `+HH:MM`, `+HHMM` or `+HH` (or `-`) means that zone. Out-of-range fields, such as `2026-02-30` or `24:00`, cannot be parsed.
+- `date`: first positional argument. Required. ISO 8601 date or date-time, in the form `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`. Seconds and milliseconds are optional. With no zone it is local time (a date alone is local midnight). `Z`, `+HH:MM`, `+HHMM` or `+HH` (or `-`) means that zone. Out-of-range fields, such as `2026-02-30` or `24:00`, cannot be parsed.
 - `file`: second positional argument. Replay file to read, resolved against the working directory. Default `data/demo-dataset.json`.
 
 **ENVIRONMENT**
@@ -288,18 +289,18 @@ none. The script does not read `REPLAY_FILE`. Pass that path as `file`.
 **EXAMPLES**
 
 ```bash
-# Offset into the bundled dataset for 18:00 local time
-npm run -s replay:start -- 2026-11-21T18:00
+# Offset into the bundled dataset for a local date and time
+npm run -s replay:start -- <date>
 
-# The same, straight into the variable, then start demo mode
-REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00)
+# The same, straight into the variable, then replay the bundled dataset
+REPLAY_START_MS=$(npm run -s replay:start -- <date>)
 export REPLAY_START_MS
-DEMO_MODE=true npm run dev:server
+PIHOLE_URL= REPLAY_FILE= npm run dev:server
 
-# A capture file. Use the same path as REPLAY_FILE
-REPLAY_START_MS=$(npm run -s replay:start -- 2026-11-21T18:00 data/capture/capture.jsonl)
+# A capture file you choose. Use the same path as REPLAY_FILE
+REPLAY_START_MS=$(npm run -s replay:start -- <date> <capture file>)
 export REPLAY_START_MS
-REPLAY_FILE=data/capture/capture.jsonl npm run dev:server
+REPLAY_FILE=<capture file> npm run dev:server
 ```
 
 ### capture:summary
