@@ -213,9 +213,9 @@ npm run build:demo-dataset [-- [capture-file] [output-file] [--list]]
 
 **DESCRIPTION**
 
-Runs `tsx scripts/build-demo-dataset.ts`. Reads a capture file and keeps only blocked queries whose registrable domain is known to the origin dataset. Each kept query is stored as its domain and a time offset. Clients and ids are dropped. Prints `Wrote <path>` and the counts kept and dropped by reason. Never prints capture lines. Makes no network call.
+Runs `tsx scripts/build-demo-dataset.ts`. Reads a capture file and keeps every event except local-name and IP lookups. Each kept event is stored with its time offset and its status (blocked or allowed). A blocked event keeps its real registrable domain only when the origin dataset knows it. Every other kept event gets a numbered `.invalid` placeholder, such as `allowed-17.invalid` or `blocked-4.invalid`, and the same real domain always gets the same placeholder. Client or device names and ids are dropped. Prints `Wrote <path>`, the counts kept and dropped, the block rate, and the start time. Never prints capture lines. Makes no network call.
 
-Exits with status 1 when the capture file does not exist. When `data/origins.json` is missing, it prints a warning and uses `data/origins.json.example`, so almost every domain is dropped.
+Exits with status 1 when the capture file does not exist. When `data/origins.json` is missing, it prints a warning and uses `data/origins.json.example`, so almost every blocked domain becomes a placeholder.
 
 **OPTIONS**
 

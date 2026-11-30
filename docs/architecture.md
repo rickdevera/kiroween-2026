@@ -68,7 +68,7 @@ source ──> normalizer ──> origin mapper ──> event stream (SSE) ─�
 | Board | `src/client/board/` | Canvas 2D world map, house marker, zombies, arcs, missiles, explosions, crosshair, keyboard control, scanlines, and the game loop. Connects to `/events` on the page's host at port `3000`. |
 | Status | `src/client/status/` | Rolling-window block rate, Threat Level, Pi-hole totals, and the compact corner HUD, which reads `Threat Level n: LABEL`. |
 | Insights | `src/client/insights/` | Side drawer with top blocked domains, top tracker companies, top clients, and a plain-language summary. |
-| Settings | `src/client/settings/` | Reduced motion, high contrast, and volume preferences. |
+| Settings | `src/client/settings/` | Reduced motion, high contrast, and volume preferences; the settings dialog and its panel and key rules; stored settings; Halloween mode; the title and instructions popover; and attract mode. |
 | Sound | `src/client/audio/` | Web Audio synthesis of every sound. No audio files and no network requests. Plays at most 5 effects at once. |
 | Faces | `src/client/faces/` | Loads the face manifest and preloads the face images. Zombies take the faces in manifest order, then start again from the first. Falls back to a default face if an image fails to load. |
 
@@ -92,7 +92,7 @@ The only network call in the dataset build is the one download of the DuckDuckGo
 | `data/origins.json` | Domain to `{ company, country, lat, lon }` map the origin mapper loads. Gitignored. | `npm run build:dataset` |
 | `data/company-countries.json` | Curated table of tracker companies with their country, and city coordinates where known. Input to the dataset build. | Maintained by hand |
 | `data/origins.json.example` | Small sample origin dataset. The capture scripts fall back to it when `data/origins.json` is missing. | Maintained by hand |
-| `data/demo-dataset.json` | Sanitized demo dataset: blocked domains that have a known origin, with time offsets only. No clients and no ids. | `npm run build:demo-dataset` |
+| `data/demo-dataset.json` | Sanitized demo dataset: every captured event except local-name and IP lookups, each with its time offset and its status (blocked or allowed). A blocked event keeps its real domain only when the origin dataset knows it. Every other event carries a numbered `.invalid` placeholder, such as `allowed-17.invalid` or `blocked-4.invalid`. No client or device names and no ids. | `npm run build:demo-dataset` |
 | `data/capture/*.jsonl` | Local capture files, one query per line. Gitignored. | Live mode with `CAPTURE_MODE=true`, or `npm run capture:backfill` |
 | `data/world-land-110m.json` | TopoJSON world land outline for the board basemap. | Bundled |
 | `data/zombie-face-manifest.json`, `data/images/` | Face manifest and the zombie face images it lists. | Bundled |
@@ -127,4 +127,3 @@ The design lists some optional items that are not in the repo:
 
 - The Traffic Simulator add-on (R11).
 - The AtomS3 and Atom Lite hardware add-ons (H1 to H5).
-- A replay speed multiplier (R2.4). Replay runs at the original pace.

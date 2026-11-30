@@ -305,7 +305,7 @@
 | Human close | fe1252fd-a4f6-4cc0-bcf3-4fa36cf3d8a6 |
 | outcome | continue |
 | docs | none |
-| packets | not staged, not committed (left on the machine) |
+| packets | committed as an example in 4197772 |
 
 | field | value |
 |-------|-------|
@@ -318,6 +318,7 @@
 | outcome | continue |
 | docs | none |
 | packets | not staged, not committed (left on the machine) |
+
 | field | value |
 |-------|-------|
 | uuid | 99311ce6-294f-4afb-a3ac-447b7d08ff63 |
@@ -328,7 +329,7 @@
 | Human close | 99311ce6-294f-4afb-a3ac-447b7d08ff63 |
 | outcome | continue |
 | docs | README.md, docs/getting-started.md, docs/runbook.md, MANPAGES.md, CHANGELOG.md, docs/architecture.md |
-| packets | not staged, not committed (left on the machine) |
+| packets | committed as an example in 4197772 |
 
 | field | value |
 |-------|-------|
@@ -341,3 +342,15 @@
 | outcome | continue |
 | docs | RELEASE_NOTES.md, docs/kiro-write-up.md, CONTRIBUTING.md, docs/demo-script.md, README.md |
 | packets | packet-index.md and uuids fe1252fd, 99311ce6 committed as examples |
+
+| field | value |
+|-------|-------|
+| uuid | 48dc088e-9812-4230-9f27-1bf8c2cab600 |
+| title | Parked findings cleanup. Stray steering file removed, architecture, MANPAGES and CHANGELOG corrections, index fixes, RFE-005, RFE-006 |
+| repo | kiroween-2026 |
+| branch | main |
+| status | accepted |
+| Human close | 48dc088e-9812-4230-9f27-1bf8c2cab600 |
+| outcome | continue |
+| docs | docs/architecture.md, MANPAGES.md, CHANGELOG.md |
+| packets | not staged, not committed (left on the machine) |
