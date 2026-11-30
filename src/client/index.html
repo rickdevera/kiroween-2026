@@ -204,53 +204,62 @@
         clip-path: inset(50%);
         white-space: nowrap;
       }
-      /* The Fallen panel (R12.1, R12.6): lower left, translucent, never takes pointer input. It sits
-         above the map and below the HUD, controls and drawer (z-index 1), away from the top corners,
-         and is hidden on small screens where it would crowd them. Opacity is set per frame by main.ts.
-         The Halloween legend sits directly below it in the same corner stack, styled the same. */
-      #corner-left {
+      /* The Whacked! panel (R12.1, R12.6, R12.9): left edge, translucent, never takes pointer
+         input. main.ts sets --fallen-top so it is vertically centered between the HUD and the
+         legend, and adds .no-room when that space is too short. It sits above the map and below
+         the HUD, controls and drawer (z-index 1). One 9px font for the title, the cell counts and
+         Confirmed hits. The grid is 2 fixed columns of 40px faces; every cell is at full opacity. */
+      #fallen {
         position: absolute;
         left: 12px;
-        bottom: 22px;
+        top: var(--fallen-top, 50%);
         z-index: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
-        pointer-events: none;
-      }
-      #fallen {
-        width: 96px;
-        padding: 8px;
+        padding: 6px;
         box-sizing: border-box;
         background: rgba(2, 8, 5, 0.3);
         border: 1px solid var(--line);
         pointer-events: none;
         text-align: center;
+        white-space: nowrap;
+        font: bold 9px/1.3 monospace;
+        color: var(--text);
       }
       #fallen[hidden] {
         display: none;
       }
-      #fallen-faces {
-        position: relative;
-        width: 72px;
-        height: 72px;
-        margin: 0 auto;
-      }
-      #fallen-faces canvas {
-        position: absolute;
-        inset: 0;
-        width: 72px;
-        height: 72px;
-        opacity: 0;
+      #fallen.no-room {
+        visibility: hidden;
       }
       #fallen p {
-        margin: 6px 0 0;
-        font: bold 11px/1.3 monospace;
-        color: var(--text);
+        margin: 0;
       }
-      /* No box around the legend. The dark text outline keeps the labels readable over the map. */
+      #fallen [data-grid] {
+        display: grid;
+        grid-template-columns: repeat(2, 40px);
+        gap: 4px;
+        justify-content: center;
+        margin: 4px 0;
+      }
+      #fallen .cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      #fallen .cell canvas {
+        display: block;
+        width: 40px;
+        height: 40px;
+      }
+      #fallen .cell span {
+        display: block;
+      }
+      /* The Halloween legend: lower left, static. No box around it; the dark text outline keeps
+         the labels readable over the map. */
       #legend {
+        position: absolute;
+        left: 12px;
+        bottom: 22px;
+        z-index: 1;
         margin: 0;
         padding: 0;
         list-style: none;
@@ -283,7 +292,6 @@
         background: rgba(0, 0, 0, 0.85);
       }
       @media (max-width: 700px), (max-height: 420px) {
-        #corner-left,
         #fallen,
         #legend {
           display: none;
@@ -342,7 +350,7 @@
       }
       /* Instructions popover (R8.26, R8.29, R8.30): bottom center, a small panel, not a modal.
          No transition and no animation at all, so it never blinks and adds nothing to the flash
-         budget. main.ts sets --popover-max so it stays clear of The Fallen panel and legend. */
+         budget. main.ts sets --popover-max so it stays clear of the Whacked! panel and legend. */
       #info-popover {
         position: absolute;
         left: 0;
@@ -549,25 +557,21 @@
         role="application"
         aria-label="Zombie board. Arrow keys move the crosshair. Space or Enter fires a missile at the crosshair."
       ></canvas>
-      <div id="corner-left">
-        <div id="fallen" hidden>
-          <div id="fallen-faces" aria-hidden="true">
-            <canvas width="72" height="72"></canvas>
-            <canvas width="72" height="72"></canvas>
-          </div>
-          <p data-count>Confirmed hits: 0</p>
-        </div>
-        <ul id="legend" hidden>
-          <li>
-            <canvas data-icon="bucket" width="24" height="24" aria-hidden="true"></canvas
-            ><span>Halloween bag (query)</span>
-          </li>
-          <li>
-            <canvas data-icon="candy" width="24" height="24" aria-hidden="true"></canvas
-            ><span>Candy-corn (missile)</span>
-          </li>
-        </ul>
+      <div id="fallen" hidden>
+        <p>Whacked!</p>
+        <div data-grid></div>
+        <p data-count>Confirmed hits: 0</p>
       </div>
+      <ul id="legend" hidden>
+        <li>
+          <canvas data-icon="bucket" width="24" height="24" aria-hidden="true"></canvas
+          ><span>Halloween bag (query)</span>
+        </li>
+        <li>
+          <canvas data-icon="candy" width="24" height="24" aria-hidden="true"></canvas
+          ><span>Candy-corn (missile)</span>
+        </li>
+      </ul>
       <div id="topbar">
         <button id="mute" type="button" aria-pressed="false">Sound: on</button>
         <button

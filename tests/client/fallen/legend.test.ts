@@ -155,7 +155,7 @@ describe("index.html legend markup", () => {
     expect(html).not.toMatch(/body\.hc #legend/);
   });
 
-  it("gives The Fallen panel a 0.3 background, high contrast unchanged", () => {
+  it("gives the Whacked! panel a 0.3 background, high contrast unchanged", () => {
     expect(rule("#fallen")).toMatch(/background: rgba\(2, 8, 5, 0\.3\);/);
     expect(rule("body\\.hc #fallen")).toMatch(/background: rgba\(0, 0, 0, 0\.85\);/);
   });

@@ -190,7 +190,7 @@ describe("layout keeps clear (R8.29)", () => {
     expect(titleTop(1280, 300, hud, bar)).toBe(EDGE_PX);
     expect(titleTop(700, 300, hud, bar)).toBe(37 + CLEAR_PX);
   });
-  it("where The Fallen panel or legend is shown, the popover never overlaps them", () => {
+  it("where the Whacked! panel or legend is shown, the popover never overlaps them", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 701, max: 4000 }),

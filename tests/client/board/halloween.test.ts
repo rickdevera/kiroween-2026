@@ -30,12 +30,7 @@ import {
   recordScore,
   snapshot,
 } from "../../../src/client/status/status.js";
-import {
-  createFallen,
-  fallenView,
-  recordDestroyed,
-  stepFallen,
-} from "../../../src/client/fallen/timing.js";
+import { createFallen, recordDestroyed, stepFallen } from "../../../src/client/fallen/timing.js";
 import { createFlashBudget } from "../../../src/client/status/flashBudget.js";
 import type { BoardConfig, BoardEvent, Missile } from "../../../src/client/board/types.js";
 const W = 1280;
@@ -118,7 +113,7 @@ describe("pumpkin buckets (R4.3)", () => {
     expect(off.calls.filter((c) => c.name === "lineTo").length).toBeGreaterThan(10);
   });
 });
-describe("Halloween mode and The Fallen panel change no statistic (R5.5, R6.2, R12.8)", () => {
+describe("Halloween mode and the Whacked! panel change no statistic (R5.5, R6.2, R12.8)", () => {
   const cfg: BoardConfig = {
     zombieCap: 6,
     allowedCap: 4,
@@ -150,7 +145,7 @@ describe("Halloween mode and The Fallen panel change no statistic (R5.5, R6.2, R
               return x / 2147483647;
             });
             const status = createStatus();
-            const fallen = createFallen();
+            const fallen = createFallen(10);
             const budget = createFlashBudget();
             const r = recorder();
             let now = 0;
@@ -174,9 +169,9 @@ describe("Halloween mode and The Fallen panel change no statistic (R5.5, R6.2, R
               state.destroyed = [];
               step(state, f.dt, cfg);
               stepDefense(state, f.dt, W, H, auto);
-              for (const d of state.destroyed) recordDestroyed(fallen, d.faceIndex, now, halloween);
-              stepFallen(fallen, now, false, budget);
-              fallenView(fallen, now);
+              for (const d of state.destroyed) recordDestroyed(fallen, d.faceIndex, now);
+              // The panel is shown only with Halloween mode on; its counts keep counting either way.
+              stepFallen(fallen, now, false, budget, halloween);
               recordScore(status, state.score - synced);
               synced = state.score;
               for (const o of state.active)
@@ -190,6 +185,7 @@ describe("Halloween mode and The Fallen panel change no statistic (R5.5, R6.2, R
               detonated: state.detonated,
               pushed: state.pushed,
               hits: fallen.confirmedHits,
+              counts: [...fallen.counts],
             };
           };
           const on = run(true);
@@ -201,6 +197,9 @@ describe("Halloween mode and The Fallen panel change no statistic (R5.5, R6.2, R
           expect(on.pushed).toBe(off.pushed);
           // Confirmed hits counts destructions only; it is not the score or a Pi-hole total.
           expect(on.hits).toBe(on.shot + on.detonated);
+          expect(off.hits).toBe(on.hits);
+          // Cell counts keep counting while Halloween mode is off (R12.2).
+          expect(off.counts).toEqual(on.counts);
         },
       ),
     );

@@ -63,7 +63,7 @@ export function titleMaxWidth(viewportWidth: number): number {
 }
 /**
  * Widest the bottom-center popover may be (R8.29). Centered within this width, it stays
- * `CLEAR_PX` to the right of The Fallen panel and legend stack when that stack is shown
+ * `CLEAR_PX` to the right of the Whacked! panel and legend (their union box) when shown
  * (`corner` not null), and inside the edge margins otherwise.
  */
 export function popoverMaxWidth(viewportWidth: number, corner: Box | null): number {

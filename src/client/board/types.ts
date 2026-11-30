@@ -54,7 +54,7 @@ export interface FlyingObject {
 export type DestroyCause = "user" | "auto" | "perimeter";
 /**
  * One zombie destroyed in a frame (R12.2). Carries only the face it launched with (R4.5) and how
- * it died, never the domain, so The Fallen panel cannot receive it (R12.1).
+ * it died, never the domain, so the Whacked! panel cannot receive it (R12.1).
  */
 export interface Destruction {
   faceIndex?: number;

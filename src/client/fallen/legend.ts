@@ -4,7 +4,7 @@
  */
 import { CANDY_CORN_LENGTH_PX, drawCandyCorn, drawPumpkinBucket } from "../board/draw.js";
 /**
- * Halloween legend: two static rows below The Fallen panel naming the two Halloween sprites.
+ * Halloween legend: two static rows in the lower-left corner naming the two Halloween sprites.
  * Each icon is drawn with the board's own sprite code. It is shown only with Halloween mode on,
  * has no animation, and reads and changes no statistic, score or Threat Level.
  */

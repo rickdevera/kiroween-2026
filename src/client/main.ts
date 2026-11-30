@@ -39,6 +39,7 @@ import { halloweenFromUrl, isHalloweenKey, resolveHalloween } from "./settings/h
 import { createFallenPanel } from "./fallen/panel.js";
 import type { FallenPanel } from "./fallen/panel.js";
 import { createLegend } from "./fallen/legend.js";
+import { fallenTop, unionBox } from "./fallen/layout.js";
 import type { Board } from "./board/board.js";
 
 const canvas = document.getElementById("board");
@@ -80,14 +81,14 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
       for (const t of firstAction) window.removeEventListener(t, onFirstAction, true);
   };
   for (const t of firstAction) window.addEventListener(t, onFirstAction, true);
-  // One flash budget for the whole screen: the HUD pulse and The Fallen panel (R12.4).
+  // One flash budget for the whole screen: the HUD pulse and the Whacked! panel's cells (R12.4).
   const flashes = createFlashBudget();
   // Halloween mode (R9.7): the URL parameter, else a stored choice, else on. Stored only when the
   // user changes it, by the `h` key or the dialog control (R8.25).
   let halloween = resolveHalloween(halloweenFromUrl(window.location.search), stored.halloween);
   let liveBoard: Board | undefined;
   let fallen: FallenPanel | undefined;
-  // Halloween legend below The Fallen panel: shown only with the flag on, static, no counters.
+  // Halloween legend, lower left: shown only with the flag on, static, no counters.
   const legendRoot = document.getElementById("legend");
   const legend = legendRoot ? createLegend(legendRoot) : undefined;
   legend?.setEnabled(halloween);
@@ -97,6 +98,8 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
     liveBoard?.setHalloween(on);
     fallen?.setEnabled(on);
     legend?.setEnabled(on);
+    // Place the panel at once, so it never shows where it would overlap (R12.6).
+    layoutCenter();
     if (halloweenBox instanceof HTMLInputElement) halloweenBox.checked = on;
     if (changedByUser) remember("halloween", on);
   };
@@ -222,11 +225,13 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
     attract = step.state;
     runAttract(step.command);
   };
-  // Layout (R8.29): the top-center column drops below the HUD and top-right buttons when it
-  // would touch them, and the popover stays clear of The Fallen panel and legend.
+  // Layout (R8.29, R12.6): the top-center column drops below the HUD and top-right buttons when
+  // it would touch them; the Whacked! panel is vertically centered at the left edge between the
+  // HUD and the legend, clear of the title and top-right buttons, and hidden when that space is
+  // too short; the popover stays clear of the panel and the legend.
   const topCenter = document.getElementById("top-center");
   const topbar = document.getElementById("topbar");
-  const cornerLeft = document.getElementById("corner-left");
+  const fallenRoot = document.getElementById("fallen");
   const boxOf = (el: HTMLElement | null): Box | null => {
     if (!el) return null;
     const r = el.getBoundingClientRect();
@@ -244,7 +249,30 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
         titleTop(vw, width, boxOf(hud), boxOf(topbar)) + "px",
       );
     }
-    popover?.style.setProperty("--popover-max", popoverMaxWidth(vw, boxOf(cornerLeft)) + "px");
+    let panelBox: Box | null = null;
+    if (fallenRoot && !fallenRoot.hidden) {
+      // Measured with visibility hidden when there was no room before, so the size is known.
+      const size = fallenRoot.getBoundingClientRect();
+      const top =
+        size.width > 0 && size.height > 0
+          ? fallenTop(
+              document.documentElement.clientHeight,
+              { width: size.width, height: size.height },
+              boxOf(hud),
+              boxOf(legendRoot),
+              [boxOf(topCenter), boxOf(topbar)],
+            )
+          : null;
+      fallenRoot.classList.toggle("no-room", top === null);
+      if (top !== null) {
+        fallenRoot.style.setProperty("--fallen-top", top + "px");
+        panelBox = boxOf(fallenRoot);
+      }
+    }
+    popover?.style.setProperty(
+      "--popover-max",
+      popoverMaxWidth(vw, unionBox(panelBox, boxOf(legendRoot))) + "px",
+    );
   };
   layoutCenter();
   window.addEventListener("resize", layoutCenter);
@@ -371,12 +399,12 @@ if (canvas instanceof HTMLCanvasElement && panelRoot) {
   }
   createBrowserFaceCache()
     .then((faces) => {
-      // The Fallen panel (R12): fed the board's per-frame destroyed list, painted on the board's
+      // The Whacked! panel (R12): fed the board's per-frame destroyed list, painted on the board's
       // frames, which run on the wall clock (R12.2).
-      const fallenRoot = document.getElementById("fallen");
       const panelNow = fallenRoot ? createFallenPanel(fallenRoot, faces, flashes) : undefined;
       fallen = panelNow;
       panelNow?.setEnabled(halloween);
+      layoutCenter();
       return createBoard(canvas, undefined, faces, audio, (destroyed, now) => {
         panelNow?.record(destroyed, now);
         panelNow?.frame(now, reducedNow());

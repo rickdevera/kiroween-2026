@@ -40,6 +40,8 @@ export function faceAt(index: number, faces: readonly FaceEntry[]): FaceEntry | 
 export type FaceImage = CanvasImageSource & { width: number; height: number };
 
 export interface FaceCache {
+  /** Number of faces in the manifest: one Whacked! panel cell each (R12.1). */
+  count: number;
   /** Load every face once. Never rejects: a failed image is just left out of the cache. */
   preload: () => Promise<void>;
   /**
@@ -59,6 +61,7 @@ export function createFaceCache(
 ): FaceCache {
   const images = new Map<string, FaceImage>();
   return {
+    count: faces.length,
     preload: async () => {
       await Promise.all(
         faces.map(async (f) => {

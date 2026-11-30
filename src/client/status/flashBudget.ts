@@ -10,8 +10,8 @@ import { FLASH_BUDGET_PER_S } from "../tuning.js";
  * Two kinds of user:
  *  - a steady rate, such as the HUD pulse: `reserveRate` holds ceil(rate) flashes in every second
  *    for as long as the rate is set.
- *  - single flashes, such as The Fallen panel's incoming face: `tryFlash` grants one only when it
- *    fits beside the reserved rates and the flashes of the last second.
+ *  - single flashes, such as a Whacked! panel cell whose count changed: `tryFlash` grants one
+ *    only when it fits beside the reserved rates and the flashes of the last second.
  *
  * Times are wall-clock milliseconds, never replay time. Pure state, no DOM.
  */

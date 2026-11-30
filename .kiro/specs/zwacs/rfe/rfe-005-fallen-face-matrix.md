@@ -4,7 +4,7 @@
 -->
 # RFE-005: The Fallen panel becomes a face matrix with a hit count per face
 
-status: proposed
+status: merged with RFE-006 into requirements.md, design.md and tasks.md (2026-11-30); code, tests and docs still to do; see section 9
 
 ## 1. Finding
 
@@ -164,3 +164,22 @@ None. No file under `.kiro/steering/` names The Fallen panel, R12 or the face co
 - `tests/client/fallen/legend.test.ts:158-160`: asserts the `#fallen` 0.3 background and the high-contrast 0.85 background. Stays if the panel keeps those backgrounds.
 - `tests/client/settings/info.test.ts:193`: "where The Fallen panel or legend is shown, the popover never overlaps them". Stays; its boxes change if the panel moves (OQ 4, OQ 6).
 - `tests/client/status/flashBudget.test.ts` and `tests/client/status/alert.test.ts`: unchanged. The budget stays for the HUD pulse.
+
+## 9. Decisions and merge (2026-11-30)
+
+RFE-005 and RFE-006 were merged together into requirements.md, design.md and tasks.md as one combined text: the face matrix from RFE-005 with the "Whacked!" title from RFE-006. Where the two RFEs rewrote the same line (R12.1, design.md 181 and 189, tasks.md 111), the merged text is the combined one, not either RFE's text alone.
+
+Answered by the human:
+- Size (RFE-005 OQ 3): the panel gets smaller, so its text scales down with it. Merged as about 40px cell faces and 9px text for the title, cell counts and Confirmed hits, with a 9px minimum, because scaling the old 11px-on-72px ratio to a 40px cell would give an unreadable 6px. Sizes are set in one place in `src/client/tuning.ts`.
+- Placement (RFE-005 OQ 4): left edge, vertically centered between the HUD and the legend; hidden on small screens and when that space is too short. R8.29 now says "the Whacked! panel (left side, R12.6) and legend (lower left)".
+- Cell change (RFE-005 OQ 5): a brief brightness flash, below full white, taken from the shared flash budget (`tryFlash`) and skipped when the budget is spent. None under reduced motion. Because the panel still flashes, R6.6 and design.md 179 keep their shared-budget wording with only the rename. R12.5 changes from "fade only, no flash" to "no cell flash; only the number changes", since the fades are gone.
+- Code names (RFE-006 OQ 1): visible text only. `#fallen`, `src/client/fallen/`, `FALLEN_*` and the other identifiers stay; the spec, visible text, comments and docs say "Whacked!". design.md 189 records this. RFE-006 OQ 3 (drop the "!" in code) no longer applies.
+- Count display (RFE-005 OQ 10): exactly 3 zero-padded digits, `000` to `999`, wrapping to `000` (answered before this review).
+
+Taken as recommended:
+- RFE-005 OQ 1: the matrix replaces the single face. OQ 2: Confirmed hits stays and does not roll over. OQ 6: the legend stays lower left. OQ 7: a destruction with no face index adds to Confirmed hits only. OQ 8: cell counts keep counting with Halloween mode off and start at 0 when the board starts. OQ 9: merged together with RFE-006.
+- RFE-006 OQ 2: the title sits centered at the top of the panel, above the grid, in the same font as the counts, not a heading and not a live region. OQ 4: merged together with RFE-005. OQ 5: reword `CHANGELOG.md:28` and add a new entry for the rename (later uuid). OQ 6: history under `docs/judge/`, `docs/execution/` and merged RFEs keeps "The Fallen". OQ 7: the user story is replaced by RFE-005's wording.
+
+Corrections found in review: RFE-006 §2 calls tasks.md line 117 "Phase 5j"; it is in Phase 5k. RFE-005's R12.1 said "no other text except the Confirmed hits count", which left out the cell counts; the merged text says "the title, the cell counts and the Confirmed hits count". RFE-005's R12.6 said "smaller than today's"; the merged text gives the sizes.
+
+tasks.md 111 and 112 are unchecked: the code still has the single-face panel. Code, tests and docs are for a later uuid.

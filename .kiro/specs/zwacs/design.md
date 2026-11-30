@@ -176,17 +176,17 @@ Manual/visual checks: burst performance, reduced-motion, keyboard-only play, rep
 ## Threat Level HUD
 - Constants in `src/client/tuning.ts`: `ALERT_HOLD_MS` (2000), pulse rates (1 and 1.5 per second), max 2 per second (R6.6).
 - A display-only hold: a level change must persist for `ALERT_HOLD_MS` before the pulse starts or stops. It never changes the computed level. `status.ts` has no smoothing today.
-- The pulse is a CSS animation, off under reduced motion (R6.7). A shared flash budget with The Fallen panel keeps the screen within 3 flashes per second (R12.4).
+- The pulse is a CSS animation, off under reduced motion (R6.7). A shared flash budget with the Whacked! panel's cell flashes keeps the screen within 3 flashes per second (R12.4).
 - A separate status element announces level changes once. No sound (R8.15).
-- The hold, the pulse and The Fallen panel run on the wall clock, not replay time (R6.6, R12.2).
+- The hold, the pulse and the Whacked! panel's count updates and flashes run on the wall clock, not replay time (R6.6, R12.2).
 
 ## Halloween mode
 - One flag, default on, read at startup, set by the `h` key, the URL parameter and the settings dialog (R9.7). All Halloween drawing sits behind it.
 - Candy corn: a canvas-drawn sprite (three filled bands), rotated along the missile's heading, for user and auto-defense missiles. No image asset (R5.8).
 - Pumpkin buckets: a small drawn icon on the existing allowed-arc path, under the existing cap and sampling (R4.3).
 
-## The Fallen panel
-- One DOM element, lower left, `pointer-events: none`, below the HUD and drawer, hidden on small screens. It holds two stacked face layers (for the crossfade) and the Confirmed hits count (R12.1, R12.6, R12.9).
-- Input: the board builds a per-frame list of the zombies destroyed in that frame (by user shot, auto-defense missile or perimeter detonation), each with the face it launched with, never the domain. Today the board only compares counters before and after each frame (`score`, `shot`, `detonated`), which do not say which zombie died, so this list is new work (R12.2). The panel shows each zombie's own launch face (R4.5) and does not depend on how faces are chosen.
-- Queue and timing are pure functions of (now, queue state), with constants in one place: queue length 3, max lag 2000 ms, min spacing 1000 ms, `CROSSFADE_MS` 400, flash peak and duration, delay after explosion (EXPLOSION_DURATION_MS). One function returns each layer's opacity and flash level at time `now`, so it can be tested without the browser (R12.2-R12.5).
-- Confirmed hits: a counter incremented on the destruction event, independent of the status engine, the Threat Level and game score (R12.7, R12.8).
+## The Whacked! panel
+- One DOM element at the left edge, vertically centered between the HUD and the legend, `pointer-events: none`, below the HUD and drawer, hidden on small screens or when that space is too short. From top to bottom: the static title "Whacked!" (centered, same font as the counts, not a heading and not a live region), a grid with one cell per manifest face in manifest order (2 columns, `ceil(n / 2)` rows, about 40px faces), and the Confirmed hits count. Each cell is a face image (or the R4.8 default face) and its count, shown as exactly 3 zero-padded digits (`000` to `999`); the grid is fixed width. Code names stay as they are (`#fallen`, `src/client/fallen/`, `FALLEN_*`); only visible text, spec, comments and docs say "Whacked!" (R12.1, R12.3, R12.6).
+- Input: the board's per-frame list of destroyed zombies (by user shot, auto-defense missile or perimeter detonation), each with its launch face index, never the domain (R12.2). The cell is `faceIndex mod` the face count (R4.5). A destruction with no face index adds to Confirmed hits only.
+- Counts are pure functions of (state, destruction list): one array of counts, length equal to the face count, each in 0..999, incremented with rollover `(n + 1) mod 1000`, displayed zero-padded to 3 digits (`String(n).padStart(3, '0')`). A count changes `EXPLOSION_DURATION_MS` after its destruction; at that moment the cell asks the shared flash budget (`tryFlash`) for a brief flash below full white, and skips it when the budget is spent or reduced motion is on. Constants in `src/client/tuning.ts`: the rollover limit (999), the cell size, the font size (minimum 9px), and the flash peak and duration. No queue, no spacing and no crossfade, so it is tested without the browser (R12.2-R12.5).
+- Confirmed hits: a counter incremented on the destruction event, independent of the status engine, the Threat Level and game score. It does not roll over (R12.7, R12.8).
