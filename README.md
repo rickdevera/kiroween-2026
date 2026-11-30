@@ -181,6 +181,14 @@ Manual pages: every script in `package.json` has a full entry in [MANPAGES.md](M
 
 Queried domains never go to an external service. The origin mapper is a local lookup with no network calls, and the Pi-hole password never leaves the backend. Capture files stay on your machine and are gitignored. See [docs/architecture.md](docs/architecture.md) for details.
 
+## Built with Kiro
+
+ZWACS was built with Kiro for Kiroween 2026. The spec in `.kiro/specs/zwacs/` (EARS requirements, design, tasks and RFEs) is the contract for every change. Steering files in `.kiro/steering/` hold the stack, privacy and license rules. A hook in `.kiro/hooks/` blocks any agent commit until the human types `approve git commit`. A crew of Kiro agents (Developer, Git, Technical Writer, Librarian and others) works from packets in `docs/execution/`. Property-based tests with fast-check check the spec's invariants.
+
+- How Kiro was used, with an end-to-end example: [docs/kiro-write-up.md](docs/kiro-write-up.md)
+- Setup, checks and the Kiro workflow for contributors: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Current release and known limitations: [RELEASE_NOTES.md](RELEASE_NOTES.md)
+
 ## Credits
 
 - City coordinates: GeoNames (geonames.org), CC BY 4.0
