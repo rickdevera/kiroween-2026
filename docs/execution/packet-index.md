@@ -354,3 +354,15 @@
 | outcome | continue |
 | docs | docs/architecture.md, MANPAGES.md, CHANGELOG.md |
 | packets | not staged, not committed (left on the machine) |
+
+| field | value |
+|-------|-------|
+| uuid | f0298c53-e6fd-4ace-8b32-401b37725eb6 |
+| title | The Whacked! panel. Face matrix with 3-digit per-face counts, title, left-side placement (R12) |
+| repo | kiroween-2026 |
+| branch | main |
+| status | accepted |
+| Human close | f0298c53-e6fd-4ace-8b32-401b37725eb6 |
+| outcome | continue |
+| docs | README.md, docs/runbook.md, docs/kiro-write-up.md, docs/demo-script.md, RELEASE_NOTES.md, CHANGELOG.md, docs/architecture.md |
+| packets | not staged, not committed (left on the machine) |

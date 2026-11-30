@@ -94,14 +94,14 @@ Judge run 2026-11-27-1041 (summary in `docs/judge/findings/summary-2026-11-27-10
 
 - **R6.3**, a higher block rate never produces a calmer Threat Level: `tests/client/status/status.test.ts` ("never gets calmer as block rate rises") and `tests/client/status/alert.test.ts`.
 - **R2.8**, replay speed, the gap cap and looping do not change the block rate or Threat Level after any event: `tests/client/status/clock.test.ts` ("block rate and Threat Level after each event equal those at 1x, for any speed and gap cap").
-- **R12.3**, The Fallen panel queue never holds more than 3 faces: `tests/client/fallen/timing.test.ts`.
+- **R12.3**, each Whacked! panel cell count stays in 0..999, the count after 999 is 0, and each shown count is exactly 3 digits: `tests/client/fallen/timing.test.ts`.
 
 ### R12.4 end to end
 
-1. **Requirement.** R12.4 in `requirements.md`: the panel "SHALL keep total flashing, including the HUD pulse (R6.6), within 3 flashes in any second." R6.6 says the same from the HUD side.
-2. **Design.** `design.md`, Threat Level HUD: "A shared flash budget with The Fallen panel keeps the screen within 3 flashes per second (R12.4)."
+1. **Requirement.** R12.4 in `requirements.md`: "THE SYSTEM SHALL keep total flashing on the screen, including the HUD pulse (R6.6), within 3 flashes in any second." R6.6 says the same from the HUD side.
+2. **Design.** `design.md`, Threat Level HUD: "A shared flash budget with the Whacked! panel's cell flashes keeps the screen within 3 flashes per second (R12.4)."
 3. **Test.** [`tests/client/status/flashBudget.test.ts`](../tests/client/status/flashBudget.test.ts), "property: any mix of rates and single flashes stays within the limit in every window". fast-check generates up to 100 random steps. Each step either sets a steady pulse rate between 0 and 5 per second for one of two users, or asks for one flash. After every step, the test checks that the reserved rates plus the flashes granted in the last second are at most 3.
-4. **Code.** [`src/client/status/flashBudget.ts`](../src/client/status/flashBudget.ts): `createFlashBudget` uses `FLASH_BUDGET_PER_S = 3` from `src/client/tuning.ts`. `reserveRate` holds a steady rate for the HUD pulse. `tryFlash` grants one Fallen panel flash only when it fits. `src/client/main.ts` creates one budget for the screen. `src/client/status/alert.ts` reserves the HUD pulse rate from it, and `src/client/fallen/timing.ts` asks it before each face flash.
+4. **Code.** [`src/client/status/flashBudget.ts`](../src/client/status/flashBudget.ts): `createFlashBudget` uses `FLASH_BUDGET_PER_S = 3` from `src/client/tuning.ts`. `reserveRate` holds a steady rate for the HUD pulse. `tryFlash` grants one Whacked! panel cell flash only when it fits. `src/client/main.ts` creates one budget for the screen. `src/client/status/alert.ts` reserves the HUD pulse rate from it, and `src/client/fallen/timing.ts` asks it once for each cell whose count changes, unless the panel is hidden or reduced motion is on.
 
 ## MCP
 

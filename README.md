@@ -141,7 +141,7 @@ Details: [docs/getting-started.md](docs/getting-started.md#replay-speed-gaps-and
 - **Title.** `ZWACS · Threat Level Dashboard` sits at the top center, with an (i) button after it. The source label (**REPLAY**, or none in live mode) and the replay clock sit directly below the title.
 - **Instructions.** Click (i), or Tab to it and press Enter or Space, to open a short how-to-play popover at the bottom center. Press Esc or activate (i) again to close it and put focus back on (i). A click outside the popover closes it, and a click on the map also fires as usual.
 - **Attract mode.** When the page loads, the popover shows for 10 s, hides for 20 s, and repeats while the board keeps running. Any click, tap or key press ends it; pointer movement alone does not. After 60 s with no click, tap or key press, it starts again. It never opens the popover while the drawer or the settings dialog is open.
-- **HUD.** The corner HUD reads `Threat Level n: LABEL`, from `Threat Level 5: CALM` to `Threat Level 1: CRITICAL`. The board line `Your hits <n>` counts the zombies you shot. It is separate from the Confirmed hits count in The Fallen panel.
+- **HUD.** The corner HUD reads `Threat Level n: LABEL`, from `Threat Level 5: CALM` to `Threat Level 1: CRITICAL`. The board line `Your hits <n>` counts the zombies you shot. It is separate from the Confirmed hits count in the Whacked! panel.
 - **Auto-defense.** Off by default. Turn it on in the settings dialog (gear or `s`); the choice is remembered. With it off, zombies still detonate in the perimeter band before they reach the house.
 
 ## Environment variables

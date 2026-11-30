@@ -7,6 +7,34 @@
 
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There is one entry per execution uuid, newest first, dated from that uuid's source commit.
 
+## [f0298c53] - 2026-11-30
+
+Source commit `00642c4`.
+
+### Added
+
+- Panel placement. New pure module `src/client/fallen/layout.ts`: `fallenTop` centers the panel between the HUD and the legend and pushes it down when the title or the top-right buttons reach over its column. `unionBox` gives the instructions popover one box to stay clear of, covering the panel and the legend.
+- Constants in `src/client/tuning.ts`: `FALLEN_COUNT_MAX` (999), `FALLEN_CELL_PX` (40) and `FALLEN_FONT_PX` (9).
+- Tests: `tests/client/fallen/layout.test.ts` and `tests/client/fallen/panel.test.ts`.
+
+### Changed
+
+- The Fallen panel is now the Whacked! panel, a face matrix (R12). With Halloween mode on, it shows the title "Whacked!", a 2-column grid with one cell per manifest face in manifest order, and the Confirmed hits count. Each cell shows its face, or the default face, and a hit count of exactly 3 digits. A count starts at `000` when the board starts, goes up by 1 when the explosion of a zombie with that face finishes, and shows `000` after `999`. A destroyed zombie with no face adds to Confirmed hits only. Confirmed hits counts at once and does not roll over. The counts keep counting with Halloween mode off.
+- A cell whose count changes flashes briefly, below full white, when the flash budget it shares with the HUD pulse allows. It does not flash under reduced motion or while the panel is hidden.
+- The panel sits at the left edge, 12px in, with about 40px faces and 9px text. It is hidden when the space between the HUD and the legend is too short, and not shown on a window 700px wide or less or 420px high or less. It does not take pointer input. The instructions popover stays clear of the panel and the legend.
+- Code names stay as they are (`#fallen`, `src/client/fallen/`, `FALLEN_*`). Visible text, spec, comments and docs say "Whacked!".
+- `tests/client/fallen/timing.test.ts` is rewritten for the counts, and `tests/client/board/halloween.test.ts` uses the new panel API.
+- `.kiro/specs/zwacs/`: RFE-005 and RFE-006 are merged into `requirements.md` R12, `design.md` and `tasks.md`. `tasks.md` lines 111 and 112 are checked.
+
+### Removed
+
+- The face queue, the spacing between faces, the crossfade, the hold and the fade out, and their constants `FALLEN_QUEUE_CAP`, `FALLEN_MAX_LAG_MS`, `FALLEN_MIN_SPACING_MS`, `CROSSFADE_MS` and `FALLEN_HOLD_MS`.
+- The `#corner-left` wrapper in `src/client/index.html`. The panel and the legend are each positioned on their own.
+
+### Known gaps
+
+- Not run in a browser by the Developer session: the panel placement, the 9px text, the cell flash and the panel height on short screens. `npm test` (561 tests), `npm run lint` and `npm run build` pass.
+
 ## [99311ce6] - 2026-11-29
 
 Source commit `d8de2a1`.
@@ -25,7 +53,7 @@ Source commit `d8de2a1`.
 - One replay mode. Demo mode, its environment variable and the DEMO MODE label are removed. Every replay, whether a capture file, the bundled dataset or the synthetic fallback, shows **REPLAY**, with the speed beside it above 1 (for example **REPLAY 20x**). Live mode has no label. Event modes are `live` and `replay` only. The `[demo]` log tag is now `[replay]`. An old `.env` that still sets the demo-mode variable is ignored, so with `PIHOLE_URL` set it now starts live.
 - `.env.example`: `PIHOLE_URL` is commented out, so a fresh `.env` replays the bundled dataset. To replay it while `.env` sets `PIHOLE_URL`, run `PIHOLE_URL= npm run dev:server` or comment the line out.
 - Auto-defense is off by default. A stored choice still wins. Zombies still detonate in the perimeter band with it off.
-- The board's score line reads `Your hits <n>`, apart from Confirmed hits in The Fallen panel.
+- The board's score line reads `Your hits <n>`, apart from Confirmed hits in the Whacked! panel.
 - `package.json`: the description no longer names a trademark.
 - `.kiro/specs/zwacs/tasks.md`: checked the Phase 5g demo-mode removal line and the three Phase 5k lines.
 

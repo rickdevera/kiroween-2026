@@ -71,6 +71,7 @@ source ──> normalizer ──> origin mapper ──> event stream (SSE) ─�
 | Settings | `src/client/settings/` | Reduced motion, high contrast, and volume preferences; the settings dialog and its panel and key rules; stored settings; Halloween mode; the title and instructions popover; and attract mode. |
 | Sound | `src/client/audio/` | Web Audio synthesis of every sound. No audio files and no network requests. Plays at most 5 effects at once. |
 | Faces | `src/client/faces/` | Loads the face manifest and preloads the face images. Zombies take the faces in manifest order, then start again from the first. Falls back to a default face if an image fails to load. |
+| Whacked! panel | `src/client/fallen/` | Halloween mode only. The title "Whacked!", a 2-column grid with one cell per manifest face, each with a 3-digit hit count (`000` to `999`, then `000`), and the Confirmed hits count, which does not roll over. A count changes when the explosion finishes, and a changed cell asks the shared flash budget for a brief flash. The panel receives face indexes only, never a domain. It sits at the left edge between the HUD and the legend, and hides on small screens or when that space is too short. The folder also holds the Halloween legend. |
 
 The game score (zombies the user shot, shown on the board as `Your hits`) is kept apart from the Pi-hole totals. Shooting never changes the totals or the Threat Level.
 

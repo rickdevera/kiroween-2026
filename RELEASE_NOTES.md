@@ -16,7 +16,7 @@ What this release does:
 - Maps each blocked domain to an origin with a local dataset. Queried domains never go to an external service.
 - Shows the title `ZWACS · Threat Level Dashboard`, an (i) instructions popover and attract mode.
 - Lets you fire by click, tap or keyboard. Auto-defense is off by default.
-- Shows a Threat Level HUD, the Pi-hole totals, your hits, The Fallen panel with Confirmed hits, and an Insights drawer.
+- Shows a Threat Level HUD, the Pi-hole totals, your hits, the Whacked! panel with a hit count for each zombie face and Confirmed hits, and an Insights drawer.
 - Synthesizes all sound in the browser. Offers reduced motion, high contrast and a Halloween mode.
 - MIT license.
 
